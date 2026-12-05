@@ -422,7 +422,7 @@
         <div class="p-3.5 border-t border-slate-100 bg-slate-50/50 space-y-2">
           <div class="flex items-center justify-between text-[11px] text-slate-500">
             <span class="flex items-center gap-1.5 font-medium"><i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600"></i> Private Vault</span>
-            <span id="sidebar-sync-count" class="font-semibold text-indigo-600">0/6 Linked</span>
+            <span id="sidebar-sync-count" class="font-semibold text-indigo-600">0/3 Linked</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5 sm:hidden">
             <button id="mobile-paste-email-btn" class="py-2 px-2 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1">
@@ -432,14 +432,9 @@
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sync</span>
             </button>
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="open-feedback-btn" class="py-1.5 px-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200/80 text-[11px] font-semibold text-slate-600 hover:text-indigo-700 flex items-center justify-center gap-1 transition">
-              <i data-lucide="message-square-plus" class="w-3.5 h-3.5 text-indigo-500"></i><span>Suggest</span>
-            </button>
-            <button id="open-owner-analytics-app" class="py-1.5 px-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200/80 text-[11px] font-semibold text-slate-600 flex items-center justify-center gap-1 transition">
-              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-slate-400"></i><span>Owner</span>
-            </button>
-          </div>
+          <button id="open-feedback-btn" class="w-full py-1.5 px-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200/80 text-[11px] font-semibold text-slate-600 hover:text-indigo-700 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="message-square-plus" class="w-3.5 h-3.5 text-indigo-500"></i><span>Send Suggestion</span>
+          </button>
           <button id="sign-out-btn" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-rose-50 border border-slate-200/80 hover:border-rose-200 text-xs font-semibold text-slate-700 hover:text-rose-700 flex items-center justify-center gap-1.5 transition">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Lock &amp; Sign Out</span>
           </button>
@@ -855,10 +850,7 @@ Rules:
         connectors: [
           { id: 'gmail', name: 'Gmail Inbox', account: email, connected: true, lastSync: 'Connected', items: 0 },
           { id: 'calendar', name: 'Google Calendar', account: email, connected: false, lastSync: 'Not linked yet', items: 0 },
-          { id: 'classroom', name: 'Google Classroom', account: email, connected: false, lastSync: 'Not linked yet', items: 0 },
-          { id: 'lms', name: 'Campus LMS / Moodle', account: domain, connected: false, lastSync: 'Not linked yet', items: 0 },
-          { id: 'placement', name: 'Placement / SIP Portal', account: domain, connected: false, lastSync: 'Not linked yet', items: 0 },
-          { id: 'unstop', name: 'Case Comps & Events', account: email, connected: false, lastSync: 'Not linked yet', items: 0 }
+          { id: 'classroom', name: 'Google Classroom', account: email, connected: false, lastSync: 'Not linked yet', items: 0 }
         ],
         emails: [],
         executor: {
@@ -885,11 +877,18 @@ Rules:
       };
     }
 
+    function sanitizeConnectors(userState) {
+      if (!userState || !Array.isArray(userState.connectors)) return;
+      const allowed = new Set(['gmail', 'calendar', 'classroom']);
+      userState.connectors = userState.connectors.filter(c => allowed.has(c.id));
+    }
+
     async function persistEncryptedState() {
       if (!session.authenticated || !state || !session.vaultStorageKey || !session.cryptoKey) return;
       const cleanCopy = Object.assign({}, state, { charts: {} });
       const existing = readRawVault(session.vaultStorageKey);
-      const salt = existing && existing.salt ? existing.salt : bufToBase64(window.crypto.getRandomValues(new Uint8Array(16)));
+      const salt = session.vaultSalt || (existing && existing.salt) || bufToBase64(window.crypto.getRandomValues(new Uint8Array(16)));
+      session.vaultSalt = salt;
       const enc = await encryptPayload(session.cryptoKey, cleanCopy);
       writeRawVault(session.vaultStorageKey, { salt, authMethod: session.authMethod, payload: enc, updatedAt: Date.now() });
     }
@@ -1060,25 +1059,36 @@ Rules:
         const storageKey = await hashEmailKey(email);
         const existingVault = readRawVault(storageKey);
 
-        let userState, key, isNew = false;
-        if (existingVault) {
+        let userState, key, vaultSalt, isNew = false;
+        if (existingVault && existingVault.salt) {
           try {
-            key = await deriveUserKey(email, subSecret, base64ToBuf(existingVault.salt));
+            vaultSalt = existingVault.salt;
+            key = await deriveUserKey(email, subSecret, base64ToBuf(vaultSalt));
             userState = await decryptPayload(key, existingVault.payload);
             userState.charts = {};
+            sanitizeConnectors(userState);
           } catch (e) {
-            key = await deriveUserKey(email, subSecret, window.crypto.getRandomValues(new Uint8Array(16)));
+            const freshSalt = window.crypto.getRandomValues(new Uint8Array(16));
+            vaultSalt = bufToBase64(freshSalt);
+            key = await deriveUserKey(email, subSecret, freshSalt);
             userState = createEmptyUserState({ email, name: profile.name, college: profile.hd || 'Google Workspace', program: 'Google Account' });
             isNew = true;
           }
         } else {
-          key = await deriveUserKey(email, subSecret, window.crypto.getRandomValues(new Uint8Array(16)));
+          const freshSalt = window.crypto.getRandomValues(new Uint8Array(16));
+          vaultSalt = bufToBase64(freshSalt);
+          key = await deriveUserKey(email, subSecret, freshSalt);
           userState = createEmptyUserState({ email, name: profile.name, college: profile.hd || 'Google Workspace', program: 'Google Account' });
           isNew = true;
         }
 
-        session = { authenticated: true, email, authMethod: 'google', cryptoKey: key, vaultStorageKey: storageKey, googleAccessToken: accessToken };
+        session = { authenticated: true, email, authMethod: 'google', cryptoKey: key, vaultStorageKey: storageKey, vaultSalt, googleAccessToken: accessToken };
         state = userState;
+        try {
+          localStorage.setItem('scholaros_active_google_session_v1', JSON.stringify({
+            email, sub: String(profile.sub || email), name: profile.name || '', college: profile.hd || 'Google Workspace'
+          }));
+        } catch (e) {}
         recordNonSensitiveEvent(isNew ? 'signup' : 'login');
         document.getElementById('auth-screen').classList.add('hidden');
         document.getElementById('app-shell').classList.remove('hidden');
@@ -1162,7 +1172,7 @@ Rules:
         const newState = createEmptyUserState({ email: cleanEmail, name, college, program });
         const enc = await encryptPayload(key, newState);
         writeRawVault(storageKey, { salt: bufToBase64(saltBytes), authMethod: 'email', payload: enc, updatedAt: Date.now() });
-        session = { authenticated: true, email: cleanEmail, authMethod: 'email', cryptoKey: key, vaultStorageKey: storageKey, googleAccessToken: null };
+        session = { authenticated: true, email: cleanEmail, authMethod: 'email', cryptoKey: key, vaultStorageKey: storageKey, vaultSalt: bufToBase64(saltBytes), googleAccessToken: null };
         state = newState;
         recordNonSensitiveEvent('signup');
         document.getElementById('auth-screen').classList.add('hidden');
@@ -1175,8 +1185,9 @@ Rules:
           const key = await deriveUserKey(cleanEmail, password, base64ToBuf(existing.salt));
           const dec = await decryptPayload(key, existing.payload);
           dec.charts = {};
+          sanitizeConnectors(dec);
           delete FAILED_ATTEMPTS[cleanEmail];
-          session = { authenticated: true, email: cleanEmail, authMethod: 'email', cryptoKey: key, vaultStorageKey: storageKey, googleAccessToken: null };
+          session = { authenticated: true, email: cleanEmail, authMethod: 'email', cryptoKey: key, vaultStorageKey: storageKey, vaultSalt: existing.salt, googleAccessToken: null };
           state = dec;
           recordNonSensitiveEvent('login');
           document.getElementById('auth-screen').classList.add('hidden');
@@ -1198,8 +1209,9 @@ Rules:
       if (session.googleAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
         try { window.google.accounts.oauth2.revoke(session.googleAccessToken, () => {}); } catch (e) {}
       }
+      try { localStorage.removeItem('scholaros_active_google_session_v1'); } catch (e) {}
       state = null;
-      session = { authenticated: false, email: null, authMethod: null, cryptoKey: null, vaultStorageKey: null, googleAccessToken: null };
+      session = { authenticated: false, email: null, authMethod: null, cryptoKey: null, vaultStorageKey: null, vaultSalt: null, googleAccessToken: null };
       document.getElementById('main-content').innerHTML = '';
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
@@ -2256,16 +2268,19 @@ Rules:
         <div id="ow-gate" class="space-y-3 text-xs">
           <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900">Shows only aggregate traffic &amp; anonymous suggestions—zero user emails or vaults.</div>
           <form id="ow-f" class="space-y-3">
-            <input id="ow-k" type="password" required placeholder="Owner Passkey (demo: ADMIN-SCHOLAROS)" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
+            <input id="ow-k" type="password" required placeholder="Enter Owner Passkey" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
             <div id="ow-e" class="hidden text-rose-600 font-semibold">Invalid passkey.</div>
             <div class="flex justify-end"><button type="submit" class="px-5 py-2 bg-slate-900 text-white font-bold rounded-full">View Telemetry</button></div>
           </form>
         </div>
         <div id="ow-dash" class="hidden space-y-4 text-xs"></div>
       `, () => {
-        document.getElementById('ow-f').addEventListener('submit', e => {
+        document.getElementById('ow-f').addEventListener('submit', async e => {
           e.preventDefault();
-          if (document.getElementById('ow-k').value.trim() !== 'ADMIN-SCHOLAROS') { document.getElementById('ow-e').classList.remove('hidden'); return; }
+          const rawKey = document.getElementById('ow-k').value.trim();
+          const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawKey));
+          const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+          if (hex !== '51a6e8d04ecaa2ae30b23be28d48d21e83485b21740c516e86ee2d09981473dd') { document.getElementById('ow-e').classList.remove('hidden'); return; }
           document.getElementById('ow-gate').classList.add('hidden');
           const d = document.getElementById('ow-dash');
           d.classList.remove('hidden');
@@ -2308,7 +2323,6 @@ Rules:
         });
       });
 
-      document.getElementById('open-owner-analytics-app').addEventListener('click', openOwnerAnalyticsModal);
       document.getElementById('open-feedback-btn').addEventListener('click', () => { closeMobileSidebar(); openFeedbackModal(); });
       document.getElementById('open-ai-key-btn').addEventListener('click', openGeminiKeyModal);
 
@@ -2336,6 +2350,7 @@ Rules:
         const q = inp.value.trim();
         inp.value = '';
         if (!q || !state) return;
+        if (/^\/owner$/i.test(q)) { openOwnerAnalyticsModal(); return; }
         if (/quiz|teach|study/i.test(q)) { setView('study'); askAiTeacher(q); }
         else if (/humaniz/i.test(q)) setView('humanizer');
         else if (/sip|placement|case/i.test(q)) setView('placements');
@@ -2343,6 +2358,37 @@ Rules:
         else { state.executor.promptText = q; setView('executor'); }
       });
       document.getElementById('modal-root').addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
+
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o') {
+          e.preventDefault();
+          openOwnerAnalyticsModal();
+        }
+      });
+
+      // Seamlessly restore active Google vault if user closed the window without signing out
+      (async function tryRestoreGoogleSession() {
+        try {
+          const saved = localStorage.getItem('scholaros_active_google_session_v1');
+          if (!saved) return;
+          const info = JSON.parse(saved);
+          if (!info || !info.email || !info.sub) return;
+          const email = normalizeEmail(info.email);
+          const storageKey = await hashEmailKey(email);
+          const existingVault = readRawVault(storageKey);
+          if (!existingVault || !existingVault.salt || !existingVault.payload) return;
+          const subSecret = 'gis_vault_key_' + String(info.sub);
+          const key = await deriveUserKey(email, subSecret, base64ToBuf(existingVault.salt));
+          const dec = await decryptPayload(key, existingVault.payload);
+          dec.charts = {};
+          sanitizeConnectors(dec);
+          session = { authenticated: true, email, authMethod: 'google', cryptoKey: key, vaultStorageKey: storageKey, vaultSalt: existingVault.salt, googleAccessToken: null };
+          state = dec;
+          document.getElementById('auth-screen').classList.add('hidden');
+          document.getElementById('app-shell').classList.remove('hidden');
+          renderMain();
+        } catch (err) {}
+      })();
 
       if (window.lucide) window.lucide.createIcons();
     });
