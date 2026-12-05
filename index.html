@@ -11,6 +11,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -346,12 +347,25 @@
     // ENCRYPTED MULTI-TENANT VAULT ENGINE (PBKDF2 310k + AES-256-GCM PER USER EMAIL)
     // =========================================================================
     const MEMORY_VAULTS = {}; // Fallback if localStorage is restricted
+    const GOOGLE_CLIENT_ID = '421808464345-5gljs6jhbh65phmfro8p85gea2m2bes8.apps.googleusercontent.com';
+    const GOOGLE_SCOPES = [
+      'openid',
+      'email',
+      'profile',
+      'https://www.googleapis.com/auth/gmail.readonly',
+      'https://www.googleapis.com/auth/calendar.readonly',
+      'https://www.googleapis.com/auth/classroom.courses.readonly',
+      'https://www.googleapis.com/auth/classroom.coursework.me.readonly'
+    ].join(' ');
+    let googleTokenClient = null;
+
     let session = {
       authenticated: false,
       email: null,
       authMethod: null,
       cryptoKey: null,
-      vaultStorageKey: null
+      vaultStorageKey: null,
+      googleAccessToken: null
     };
     let state = null;
     let authMode = 'signin'; // 'signin' | 'signup'
@@ -1028,12 +1042,16 @@ Please submit all assignments to your respective Section CRs, who will compile t
       destroyCharts();
       // Completely clear in-memory user data & crypto keys
       state = null;
+      if (session.googleAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+        try { window.google.accounts.oauth2.revoke(session.googleAccessToken, () => {}); } catch (e) {}
+      }
       session = {
         authenticated: false,
         email: null,
         authMethod: null,
         cryptoKey: null,
-        vaultStorageKey: null
+        vaultStorageKey: null,
+        googleAccessToken: null
       };
       document.getElementById('main-content').innerHTML = '';
       document.getElementById('app-shell').classList.add('hidden');
@@ -1045,65 +1063,263 @@ Please submit all assignments to your respective Section CRs, who will compile t
       showToast('Session locked & cleared from memory.', 'info');
     }
 
-    function openGoogleSignInModal() {
-      openModal('Sign in with Google', `
-        <form id="google-oauth-form" class="space-y-3.5 text-xs">
-          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-900 leading-relaxed">
-            Enter any Google email address and a private vault passphrase. Your workspace is encrypted with your credentials so no other user can ever access your data.
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Google Email Address</label>
-            <input id="g-email" type="email" required placeholder="you@gmail.com" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Your Name (optional)</label>
-              <input id="g-name" type="text" placeholder="Your full name" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Organization / School (optional)</label>
-              <input id="g-college" type="text" placeholder="Optional" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
-            </div>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Vault Passphrase (for AES-256 encryption)</label>
-            <input id="g-pass" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
-          </div>
-          <div id="g-err" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="submit" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl">Continue with Google Account</button>
-          </div>
-        </form>
-      `, () => {
-        document.getElementById('google-oauth-form').addEventListener('submit', async e => {
-          e.preventDefault();
-          const email = document.getElementById('g-email').value.trim();
-          const name = document.getElementById('g-name').value.trim();
-          const college = document.getElementById('g-college').value.trim();
-          const password = document.getElementById('g-pass').value;
-          const errBox = document.getElementById('g-err');
-          errBox.classList.add('hidden');
-          const storageKey = await hashEmailKey(email);
-          const existingVault = readRawVault(storageKey);
-          if (existingVault) {
-            try {
-              const saltBytes = base64ToBuf(existingVault.salt);
-              const key = await deriveUserKey(email, password, saltBytes);
-              const decrypted = await decryptPayload(key, existingVault.payload);
-              decrypted.charts = {};
-              closeModal();
-              enterWorkspace(normalizeEmail(email), 'google', key, storageKey, decrypted);
-              showToast(`Signed in with Google as ${normalizeEmail(email)}`, 'success');
-            } catch (err) {
-              errBox.textContent = 'Incorrect vault passphrase for this Google account.';
-              errBox.classList.remove('hidden');
-            }
-          } else {
-            closeModal();
-            await authenticateUser({ email, password, name, college, program: 'Student Program', authMethod: 'google', isSignUp: false });
-          }
+    function decodeGmailBase64(str) {
+      try {
+        const norm = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(norm);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function extractGmailPlainBody(payload) {
+      if (!payload) return '';
+      if (payload.mimeType === 'text/plain' && payload.body && payload.body.data) {
+        return decodeGmailBase64(payload.body.data);
+      }
+      if (Array.isArray(payload.parts)) {
+        for (const part of payload.parts) {
+          const found = extractGmailPlainBody(part);
+          if (found) return found;
+        }
+      }
+      if (payload.body && payload.body.data) {
+        return decodeGmailBase64(payload.body.data).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+      return '';
+    }
+
+    async function syncLiveGoogleData(accessToken) {
+      if (!accessToken || !state) return;
+      const headers = { Authorization: 'Bearer ' + accessToken };
+      showToast('Syncing live Gmail, Calendar & Classroom...', 'info');
+
+      // 1. Fetch Live Gmail Messages
+      const gmailPromise = fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10', { headers })
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('Gmail API unavailable')))
+        .then(async data => {
+          const list = data.messages || [];
+          const details = await Promise.all(
+            list.map(m => fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=full`, { headers }).then(r => r.ok ? r.json() : null).catch(() => null))
+          );
+          const syncedEmails = [];
+          details.forEach(msg => {
+            if (!msg || !msg.payload) return;
+            const hdrs = msg.payload.headers || [];
+            const getHdr = n => (hdrs.find(h => h.name.toLowerCase() === n.toLowerCase()) || {}).value || '';
+            const subject = getHdr('Subject') || '(No Subject)';
+            const sender = getHdr('From') || 'Unknown Sender';
+            const dateStr = getHdr('Date') || 'Recent';
+            const body = extractGmailPlainBody(msg.payload) || msg.snippet || '';
+            const parsed = parseEmailAutomatically(subject, sender, body);
+            syncedEmails.push({
+              id: 'gmail-' + msg.id,
+              source: 'Gmail (Live)',
+              sender: sender.replace(/<[^>]+>/g, '').trim() || sender,
+              senderRole: 'Synced from Google Gmail',
+              subject,
+              date: dateStr.slice(0, 22),
+              deadline: parsed.deadlineLabel,
+              deadlineLabel: parsed.deadlineLabel,
+              priority: /deadline|assignment|submission|exam|quiz|interview|placement|urgent/i.test(subject + ' ' + body) ? 'urgent' : 'normal',
+              unread: (msg.labelIds || []).includes('UNREAD'),
+              status: 'Ready to Execute',
+              body: body.slice(0, 4000),
+              parsed
+            });
+          });
+          return syncedEmails;
         });
-      });
+
+      // 2. Fetch Live Google Calendar Upcoming Events
+      const timeMin = encodeURIComponent(new Date().toISOString());
+      const calPromise = fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${timeMin}&singleEvents=true&orderBy=startTime&maxResults=15`, { headers })
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('Calendar API unavailable')))
+        .then(data => {
+          return (data.items || []).map(ev => {
+            const startRaw = (ev.start && (ev.start.dateTime || ev.start.date)) || '';
+            const dt = startRaw ? new Date(startRaw) : null;
+            return {
+              id: 'gcal-' + ev.id,
+              title: ev.summary || '(Untitled Event)',
+              type: /class|lecture|lab|course/i.test(ev.summary || '') ? 'Class' : /interview|placement|sip/i.test(ev.summary || '') ? 'Placement' : 'Event',
+              date: dt ? dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Upcoming',
+              time: (ev.start && ev.start.dateTime && dt) ? dt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : 'All Day',
+              location: ev.location || (ev.hangoutLink ? 'Google Meet' : 'Calendar'),
+              rsvp: true
+            };
+          });
+        });
+
+      // 3. Fetch Live Google Classroom Courses & Coursework
+      const classPromise = fetch('https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE&pageSize=12', { headers })
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('Classroom API unavailable')))
+        .then(async data => {
+          const courses = (data.courses || []).map(c => ({
+            id: 'gcls-' + c.id,
+            code: c.section || 'CLASS',
+            name: c.name || 'Untitled Course',
+            prof: c.room || 'Google Classroom',
+            attended: 1,
+            total: 1,
+            nextClass: c.descriptionHeading || 'Active Classroom Course'
+          }));
+          // Also fetch recent coursework from first 5 courses
+          const cwEmails = [];
+          await Promise.all((data.courses || []).slice(0, 5).map(async c => {
+            try {
+              const r = await fetch(`https://classroom.googleapis.com/v1/courses/${c.id}/courseWork?pageSize=5`, { headers });
+              if (!r.ok) return;
+              const cwData = await r.json();
+              (cwData.courseWork || []).forEach(w => {
+                const due = w.dueDate ? `${w.dueDate.day}/${w.dueDate.month}/${w.dueDate.year}` : 'See Classroom';
+                const body = w.description || `Google Classroom assignment in ${c.name}.`;
+                cwEmails.push({
+                  id: 'gcw-' + w.id,
+                  source: 'Classroom (Live)',
+                  sender: c.name,
+                  senderRole: 'Google Classroom Assignment',
+                  subject: w.title || 'Classroom Assignment',
+                  date: 'Classroom',
+                  deadline: due,
+                  deadlineLabel: due,
+                  priority: 'urgent',
+                  unread: true,
+                  status: 'Ready to Execute',
+                  body,
+                  parsed: parseEmailAutomatically(w.title || '', c.name, body)
+                });
+              });
+            } catch (e) {}
+          }));
+          return { courses, cwEmails };
+        });
+
+      const [gmRes, calRes, clsRes] = await Promise.allSettled([gmailPromise, calPromise, classPromise]);
+      let syncedSummary = [];
+
+      const manualEmails = state.emails.filter(e => !e.id.startsWith('gmail-') && !e.id.startsWith('gcw-'));
+      let liveEmails = [];
+      if (gmRes.status === 'fulfilled') {
+        liveEmails = liveEmails.concat(gmRes.value);
+        const gmConn = state.connectors.find(c => c.id === 'gmail');
+        if (gmConn) { gmConn.connected = true; gmConn.lastSync = 'Live just now'; gmConn.items = gmRes.value.length; }
+        syncedSummary.push(`${gmRes.value.length} Gmail`);
+      }
+      if (clsRes.status === 'fulfilled') {
+        liveEmails = liveEmails.concat(clsRes.value.cwEmails);
+        const manualCourses = state.courses.filter(c => !c.id.startsWith('gcls-'));
+        state.courses = clsRes.value.courses.concat(manualCourses);
+        const clsConn = state.connectors.find(c => c.id === 'classroom');
+        if (clsConn) { clsConn.connected = true; clsConn.lastSync = 'Live just now'; clsConn.items = clsRes.value.courses.length; }
+        syncedSummary.push(`${clsRes.value.courses.length} Classroom`);
+      }
+      if (liveEmails.length > 0) {
+        state.emails = liveEmails.concat(manualEmails);
+      }
+      if (calRes.status === 'fulfilled') {
+        const manualEvents = state.events.filter(e => !e.id.startsWith('gcal-'));
+        state.events = calRes.value.concat(manualEvents);
+        const calConn = state.connectors.find(c => c.id === 'calendar');
+        if (calConn) { calConn.connected = true; calConn.lastSync = 'Live just now'; calConn.items = calRes.value.length; }
+        syncedSummary.push(`${calRes.value.length} Calendar`);
+      }
+
+      await persistEncryptedState();
+      renderMain();
+      if (syncedSummary.length > 0) {
+        showToast(`Live Google Sync complete: ${syncedSummary.join(', ')} items loaded!`, 'success');
+      } else {
+        showToast('Signed in with Google. Grant Gmail/Calendar/Classroom permissions to sync live items.', 'warning');
+      }
+    }
+
+    async function handleGoogleTokenResponse(tokenResp) {
+      if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
+        showAuthError('Google Sign-In was cancelled or blocked. Make sure your site URL is added under Authorized JavaScript origins in Google Cloud.');
+        return;
+      }
+      const accessToken = tokenResp.access_token;
+      try {
+        const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + accessToken }
+        });
+        if (!infoRes.ok) throw new Error('Could not load Google profile');
+        const profile = await infoRes.json();
+        const email = normalizeEmail(profile.email);
+        const subSecret = 'gis_vault_key_' + String(profile.sub || email);
+        const storageKey = await hashEmailKey(email);
+        const existingVault = readRawVault(storageKey);
+
+        let userState;
+        let key;
+        let isNewUser = false;
+
+        if (existingVault) {
+          try {
+            const saltBytes = base64ToBuf(existingVault.salt);
+            key = await deriveUserKey(email, subSecret, saltBytes);
+            userState = await decryptPayload(key, existingVault.payload);
+            userState.charts = {};
+          } catch (e) {
+            const saltBytes = window.crypto ? window.crypto.getRandomValues(new Uint8Array(16)) : new Uint8Array(16);
+            key = await deriveUserKey(email, subSecret, saltBytes);
+            userState = createEmptyUserState({ email, name: profile.name || email.split('@')[0], college: profile.hd || 'Google Workspace', program: 'Google Account' });
+            isNewUser = true;
+          }
+        } else {
+          const saltBytes = window.crypto ? window.crypto.getRandomValues(new Uint8Array(16)) : new Uint8Array(16);
+          key = await deriveUserKey(email, subSecret, saltBytes);
+          userState = createEmptyUserState({ email, name: profile.name || email.split('@')[0], college: profile.hd || 'Google Workspace', program: 'Google Account' });
+          isNewUser = true;
+        }
+
+        session = {
+          authenticated: true,
+          email,
+          authMethod: 'google',
+          cryptoKey: key,
+          vaultStorageKey: storageKey,
+          googleAccessToken: accessToken
+        };
+        state = userState;
+        recordNonSensitiveEvent(isNewUser ? 'signup' : 'login');
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        await persistEncryptedState();
+        renderMain();
+
+        if (isNewUser) {
+          showWelcomeGreetingModal(userState.student.name, email);
+        }
+        await syncLiveGoogleData(accessToken);
+      } catch (err) {
+        showAuthError('Google Sign-In failed: ' + (err.message || 'Please try again.'));
+      }
+    }
+
+    function openGoogleSignInModal() {
+      showAuthError('');
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+        try {
+          if (!googleTokenClient) {
+            googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+              client_id: GOOGLE_CLIENT_ID,
+              scope: GOOGLE_SCOPES,
+              callback: handleGoogleTokenResponse
+            });
+          }
+          googleTokenClient.requestAccessToken({ prompt: 'select_account consent' });
+          return;
+        } catch (err) {
+          showAuthError('Google OAuth could not start here: ' + err.message);
+          return;
+        }
+      }
+      showAuthError('Google Sign-In library is still loading or blocked in this preview iframe. Open your live GitHub Pages HTTPS link to use real Sign in with Google, or sign in with email below.');
     }
 
     // =========================================================================
@@ -2877,12 +3093,16 @@ Please submit all assignments to your respective Section CRs, who will compile t
         renderMain();
         showToast('Synced connected campus apps.', 'success');
       });
-      document.getElementById('sync-now-btn').addEventListener('click', () => {
+      document.getElementById('sync-now-btn').addEventListener('click', async () => {
         if (!state) return;
+        if (session.googleAccessToken) {
+          await syncLiveGoogleData(session.googleAccessToken);
+          return;
+        }
         state.connectors.forEach(c => { if (c.connected) c.lastSync = 'Synced just now'; });
         persistEncryptedState();
         renderMain();
-        showToast('Synced connected campus apps.', 'success');
+        showToast('Synced connected apps.', 'success');
       });
       document.getElementById('global-command-form').addEventListener('submit', e => {
         e.preventDefault();
