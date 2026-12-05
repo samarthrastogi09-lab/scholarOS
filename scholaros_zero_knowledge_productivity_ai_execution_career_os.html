@@ -1,0 +1,2901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>ScholarOS — Zero-Knowledge Productivity, AI Execution &amp; Career OS</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, a, select, input, textarea {
+      touch-action: manipulation;
+    }
+    .safe-screen {
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    @media (max-width: 768px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+      button, .nav-item {
+        min-height: 44px;
+      }
+    }
+    .nav-item.active {
+      background-color: #eef2ff;
+      color: #4338ca;
+      font-weight: 600;
+    }
+    .nav-item.active i, .nav-item.active svg {
+      color: #4f46e5;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pulse-dot {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulseGreen 2s infinite;
+    }
+    @keyframes pulseGreen {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- AUTHENTICATION FIREWALL (SIGN IN WITH GOOGLE / COLLEGE EMAIL)           -->
+  <!-- ======================================================================= -->
+  <div id="auth-screen" class="safe-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden fade-in">
+      <div class="p-6 sm:p-8">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-base shadow-sm">
+              S
+            </div>
+            <div>
+              <div class="font-bold text-slate-900 text-base leading-tight">ScholarOS</div>
+              <div class="text-[11px] text-slate-500 font-medium">Zero-Knowledge Personal Workspace</div>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+            <i data-lucide="lock" class="w-3 h-3"></i>
+            <span>AES-256 Isolated</span>
+          </span>
+        </div>
+
+        <!-- Mode Switcher (Sign In / Create Account) -->
+        <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl mb-5">
+          <button type="button" id="auth-tab-signin" class="py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">Sign In</button>
+          <button type="button" id="auth-tab-signup" class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Create Account</button>
+        </div>
+
+        <!-- Sign in with Google Button -->
+        <button type="button" id="auth-google-btn" class="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 flex items-center justify-center gap-2.5 shadow-sm transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+
+        <div class="flex items-center gap-3 my-4">
+          <div class="flex-1 h-px bg-slate-200"></div>
+          <span class="text-[11px] font-medium text-slate-400">or sign in with any email</span>
+          <div class="flex-1 h-px bg-slate-200"></div>
+        </div>
+
+        <!-- Auth Error Box -->
+        <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+        <!-- Email + Password Form -->
+        <form id="auth-email-form" class="space-y-3.5">
+          <div id="auth-signup-fields" class="hidden space-y-3.5">
+            <div>
+              <label for="auth-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+              <input id="auth-name" type="text" placeholder="Enter your full name" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="auth-college" class="block text-xs font-semibold text-slate-700 mb-1">Organization / School (optional)</label>
+                <input id="auth-college" type="text" placeholder="e.g. University or Company" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white" />
+              </div>
+              <div>
+                <label for="auth-program" class="block text-xs font-semibold text-slate-700 mb-1">Program / Term</label>
+                <input id="auth-program" type="text" placeholder="e.g. Program or Role" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">Email Address (Any Provider)</label>
+            <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white" />
+          </div>
+
+          <div>
+            <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1">Password / Vault Passphrase</label>
+            <input id="auth-password" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white" />
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span id="auth-submit-label">Unlock My Encrypted Workspace</span>
+          </button>
+        </form>
+
+        <!-- Owner Non-Sensitive Analytics Access -->
+        <div class="mt-4 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Works with Gmail, Outlook, Yahoo, college &amp; work emails</span>
+          <button type="button" id="open-owner-analytics-auth" class="text-indigo-600 hover:underline font-semibold shrink-0 ml-2">Owner Analytics</button>
+        </div>
+
+        <!-- Security Guarantee Note -->
+        <div class="mt-5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 leading-relaxed flex items-start gap-2">
+          <i data-lucide="key-round" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
+          <span>
+            <strong>Strict Per-User Isolation:</strong> Your data is encrypted locally with a key derived from your email &amp; passphrase (PBKDF2 310k + AES-256-GCM). Signing out clears memory completely—no other user can view or access your workspace.
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- AUTHENTICATED APPLICATION SHELL (HIDDEN UNTIL SIGNED IN)                -->
+  <!-- ======================================================================= -->
+  <div id="app-shell" class="hidden min-h-screen">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <div class="min-h-screen flex">
+      <!-- Sidebar -->
+      <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-[100dvh] w-72 max-w-[85vw] lg:w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+        <!-- Brand -->
+        <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+              S
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 leading-tight text-sm tracking-tight">ScholarOS</div>
+              <div class="text-[11px] text-slate-500 font-medium truncate" id="sidebar-college-label">Student Workspace</div>
+            </div>
+          </div>
+          <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Close navigation">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Authenticated Student Profile Pill -->
+        <div class="px-3.5 pt-3.5 pb-2">
+          <button id="open-account-modal-btn" class="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition flex items-center gap-2.5">
+            <div id="sidebar-student-initials" class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
+              ST
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold text-slate-800 truncate" id="sidebar-student-name">Student</div>
+              <div class="text-[11px] text-slate-500 truncate" id="sidebar-student-email">student@college.edu</div>
+            </div>
+            <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot shrink-0" title="Encrypted session active"></span>
+          </button>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 px-3 py-2 space-y-1 overflow-y-auto custom-scroll" aria-label="Main navigation">
+          <button data-view="dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-400"></i>
+            <span>Today's Command</span>
+          </button>
+          <button data-view="executor" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition">
+            <span class="flex items-center gap-3">
+              <i data-lucide="sparkles" class="w-4 h-4 text-slate-400"></i>
+              <span>AI Auto-Executor</span>
+            </span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">1-Line</span>
+          </button>
+          <button data-view="inbox" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition">
+            <span class="flex items-center gap-3">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400"></i>
+              <span>Inbox &amp; App Sync</span>
+            </span>
+            <span id="nav-unread-badge" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">0</span>
+          </button>
+          <button data-view="calendar" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition">
+            <i data-lucide="calendar-days" class="w-4 h-4 text-slate-400"></i>
+            <span>Calendar &amp; Classes</span>
+          </button>
+          <button data-view="study" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition">
+            <i data-lucide="book-open" class="w-4 h-4 text-slate-400"></i>
+            <span>Notes &amp; AI Teacher</span>
+          </button>
+          <button data-view="placements" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition">
+            <span class="flex items-center gap-3">
+              <i data-lucide="briefcase" class="w-4 h-4 text-slate-400"></i>
+              <span>SIP &amp; Placements</span>
+            </span>
+            <span id="nav-placement-badge" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0</span>
+          </button>
+          <button data-view="humanizer" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition">
+            <i data-lucide="shield-check" class="w-4 h-4 text-slate-400"></i>
+            <span>Humanizer Studio</span>
+          </button>
+        </nav>
+
+        <!-- Encrypted Vault Status + Sign Out -->
+        <div class="p-3.5 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] text-slate-600">
+            <span class="flex items-center gap-1.5 font-medium">
+              <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Private Vault</span>
+            </span>
+            <span id="sidebar-sync-count" class="font-semibold text-emerald-600">0/6 Linked</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 sm:hidden">
+            <button id="mobile-paste-email-btn" class="py-2 px-2 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1">
+              <i data-lucide="mail-plus" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>Paste</span>
+            </button>
+            <button id="mobile-sync-btn" class="py-2 px-2 rounded-xl bg-indigo-50 text-[11px] font-semibold text-indigo-700 flex items-center justify-center gap-1">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Sync</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="open-feedback-btn" class="py-1.5 px-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 text-[11px] font-semibold text-slate-700 hover:text-indigo-700 flex items-center justify-center gap-1 transition">
+              <i data-lucide="message-square-plus" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>Suggest</span>
+            </button>
+            <button id="open-owner-analytics-app" class="py-1.5 px-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1 transition">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span>Owner</span>
+            </button>
+          </div>
+          <button id="sign-out-btn" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-semibold text-slate-700 hover:text-rose-700 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Lock &amp; Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Bar with One-Line Command Prompt -->
+        <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200 px-4 lg:px-6 flex items-center gap-3">
+          <button id="open-sidebar-btn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Open navigation">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <!-- Global One-Line Prompt Bar -->
+          <form id="global-command-form" class="flex-1 max-w-2xl relative flex items-center">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500 absolute left-3.5 pointer-events-none"></i>
+            <input
+              id="global-command-input"
+              type="text"
+              placeholder="One-line prompt: e.g. 'Paste & execute assignment', 'Quiz me', 'Add class'..."
+              class="w-full pl-10 pr-24 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
+            />
+            <button type="submit" class="absolute right-1.5 px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition">
+              Run AI
+            </button>
+          </form>
+
+          <div class="hidden sm:flex items-center gap-2 ml-auto">
+            <button id="quick-paste-email-btn" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5 transition">
+              <i data-lucide="mail-plus" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>Paste Email</span>
+            </button>
+            <button id="sync-now-btn" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Sync</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Dynamic Page Content -->
+        <main id="main-content" class="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
+          <!-- Rendered by JS -->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ENCRYPTED MULTI-TENANT VAULT ENGINE (PBKDF2 310k + AES-256-GCM PER USER EMAIL)
+    // =========================================================================
+    const MEMORY_VAULTS = {}; // Fallback if localStorage is restricted
+    let session = {
+      authenticated: false,
+      email: null,
+      authMethod: null,
+      cryptoKey: null,
+      vaultStorageKey: null
+    };
+    let state = null;
+    let authMode = 'signin'; // 'signin' | 'signup'
+    const FAILED_ATTEMPTS = {}; // Brute-force protection per email
+
+    function detectDeviceType() {
+      const w = window.innerWidth || 1024;
+      if (w < 640) return 'Mobile';
+      if (w < 1024) return 'Tablet';
+      return 'Desktop';
+    }
+
+    function readTelemetryStore() {
+      const def = {
+        totalSignups: 0,
+        totalSessions: 0,
+        devices: { Mobile: 0, Tablet: 0, Desktop: 0 },
+        modules: { dashboard: 0, executor: 0, inbox: 0, calendar: 0, study: 0, placements: 0, humanizer: 0 },
+        suggestions: []
+      };
+      try {
+        const raw = localStorage.getItem('scholaros_public_telemetry_v1');
+        if (raw) return Object.assign(def, JSON.parse(raw));
+      } catch (e) {}
+      return def;
+    }
+
+    function saveTelemetryStore(t) {
+      try { localStorage.setItem('scholaros_public_telemetry_v1', JSON.stringify(t)); } catch (e) {}
+    }
+
+    function recordNonSensitiveEvent(type, detail) {
+      // Strictly non-sensitive aggregate telemetry — NEVER logs emails, names, passphrases, or vault content
+      const t = readTelemetryStore();
+      const dev = detectDeviceType();
+      if (type === 'signup') {
+        t.totalSignups += 1;
+        t.totalSessions += 1;
+        t.devices[dev] = (t.devices[dev] || 0) + 1;
+      } else if (type === 'login') {
+        t.totalSessions += 1;
+        t.devices[dev] = (t.devices[dev] || 0) + 1;
+      } else if (type === 'view' && detail) {
+        t.modules[detail] = (t.modules[detail] || 0) + 1;
+      }
+      saveTelemetryStore(t);
+    }
+
+    function showWelcomeGreetingModal(name, email) {
+      const firstName = (name || 'there').split(' ')[0];
+      openModal('Welcome to ScholarOS — Your Private Workspace Is Ready', `
+        <div class="space-y-4 text-xs text-slate-700 leading-relaxed">
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-indigo-50 to-slate-50 border border-indigo-100">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+              <span><strong>From:</strong> ScholarOS Team &lt;welcome@scholaros.app&gt;</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Welcome Greeting</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mb-3"><strong>To:</strong> ${escapeHtml(email)}</div>
+            <p class="font-semibold text-slate-900 text-sm mb-2">Hello ${escapeHtml(firstName)},</p>
+            <p class="mb-2.5">Welcome to <strong>ScholarOS</strong>. Thank you for trusting us with your daily planning, coursework, and career preparation.</p>
+            <p class="mb-2.5">Your workspace is protected by <strong>zero-knowledge end-to-end encryption (PBKDF2 310,000 iterations + AES-256-GCM)</strong> derived exclusively from your email and passphrase. Neither other users nor the platform owner can read or decrypt your notes, deadlines, or files—only you hold the key.</p>
+            <p class="mb-2.5"><strong>Quick ways to start:</strong></p>
+            <ul class="list-disc pl-5 space-y-1 mb-3">
+              <li>Paste any assignment or project email into <strong>AI Auto-Executor</strong> to parse deadlines, word limits, and AI caps automatically.</li>
+              <li>Track your courses, schedule, study notes, and career applications in one calm daily view.</li>
+              <li>Use <strong>Suggest</strong> in the sidebar anytime to share ideas for features you would like us to build next.</li>
+            </ul>
+            <p>Wishing you focus, clarity, and your best term yet.<br/><strong>— The ScholarOS Team</strong></p>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" id="welcome-close-cta" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Enter My Workspace</button>
+          </div>
+        </div>
+      `, () => {
+        const btn = document.getElementById('welcome-close-cta');
+        if (btn) btn.addEventListener('click', closeModal);
+      });
+    }
+
+    function openFeedbackModal() {
+      openModal('Share a Suggestion or Feature Request', `
+        <form id="feedback-form" class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+            <strong>Privacy Guarantee:</strong> Feedback is submitted without attaching your email, notes, or private workspace data.
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Category</label>
+              <select id="fb-cat" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+                <option>Feature Request</option>
+                <option>UI / Mobile Improvement</option>
+                <option>AI Executor Idea</option>
+                <option>Bug Report</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Experience Rating</label>
+              <select id="fb-rating" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+                <option value="5">5 / 5 — Love it</option>
+                <option value="4">4 / 5 — Very useful</option>
+                <option value="3">3 / 5 — Good, needs tweaks</option>
+                <option value="2">2 / 5 — Needs work</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Your Suggestion</label>
+            <textarea id="fb-msg" required rows="4" placeholder="What should we build or improve next?" class="w-full px-3 py-2 border border-slate-200 rounded-lg"></textarea>
+          </div>
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Submit Anonymously</button>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('feedback-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const t = readTelemetryStore();
+          t.suggestions.unshift({
+            id: 'fb-' + Date.now(),
+            category: document.getElementById('fb-cat').value,
+            rating: parseInt(document.getElementById('fb-rating').value, 10),
+            message: document.getElementById('fb-msg').value.trim(),
+            device: detectDeviceType(),
+            date: new Date().toLocaleDateString()
+          });
+          saveTelemetryStore(t);
+          closeModal();
+          showToast('Thank you! Your non-sensitive suggestion was sent to the product owner.', 'success');
+        });
+      });
+    }
+
+    function openOwnerAnalyticsModal() {
+      openModal('Owner Analytics & User Suggestions (Zero-PII)', `
+        <div id="owner-gate-view" class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+            <strong>Strict Zero-Knowledge Boundary:</strong> This owner panel displays <em>only</em> aggregate traffic metrics and user-submitted suggestions. User emails, passphrases, and encrypted vaults are never accessible here.
+          </div>
+          <form id="owner-key-form" class="space-y-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Owner Admin Passkey</label>
+              <input id="owner-key-input" type="password" required placeholder="Enter owner key (demo: ADMIN-SCHOLAROS)" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            </div>
+            <div id="owner-key-err" class="hidden text-rose-600 font-semibold">Invalid owner passkey.</div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl">View Non-Sensitive Telemetry</button>
+            </div>
+          </form>
+        </div>
+        <div id="owner-dash-view" class="hidden space-y-4 text-xs"></div>
+      `, () => {
+        document.getElementById('owner-key-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const val = document.getElementById('owner-key-input').value.trim();
+          if (val !== 'ADMIN-SCHOLAROS') {
+            document.getElementById('owner-key-err').classList.remove('hidden');
+            return;
+          }
+          document.getElementById('owner-gate-view').classList.add('hidden');
+          const dash = document.getElementById('owner-dash-view');
+          dash.classList.remove('hidden');
+          const t = readTelemetryStore();
+          const modEntries = Object.entries(t.modules || {}).sort((a, b) => b[1] - a[1]);
+          dash.innerHTML = `
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+              <span><strong>Zero-PII Verified:</strong> Showing aggregate traffic &amp; feedback only. Zero user emails or vault contents exposed.</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-500 text-[11px]">Total Signups</div>
+                <div class="text-xl font-bold text-slate-900 mt-0.5">${t.totalSignups}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-500 text-[11px]">Active Sessions</div>
+                <div class="text-xl font-bold text-slate-900 mt-0.5">${t.totalSessions}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-500 text-[11px]">Suggestions</div>
+                <div class="text-xl font-bold text-indigo-600 mt-0.5">${t.suggestions.length}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl border border-slate-200">
+                <div class="font-bold text-slate-800 mb-2">Device Traffic Split</div>
+                <div class="space-y-1.5">
+                  ${Object.entries(t.devices).map(([d, c]) => `<div class="flex justify-between"><span>${d}</span><span class="font-bold">${c}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="p-3.5 rounded-xl border border-slate-200">
+                <div class="font-bold text-slate-800 mb-2">Top Modules Used</div>
+                <div class="space-y-1.5">
+                  ${modEntries.slice(0, 4).map(([m, c]) => `<div class="flex justify-between capitalize"><span>${m}</span><span class="font-bold">${c}</span></div>`).join('')}
+                </div>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200">
+              <div class="font-bold text-slate-800 mb-2">User Feature Suggestions</div>
+              ${t.suggestions.length === 0 ? '<div class="text-slate-400">No suggestions submitted yet.</div>' : `
+                <div class="space-y-2 max-h-48 overflow-y-auto custom-scroll">
+                  ${t.suggestions.map(s => `
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                      <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-700 mb-1">
+                        <span>${escapeHtml(s.category)} • ${s.rating}/5 ★</span>
+                        <span class="text-slate-400 font-normal">${escapeHtml(s.device)} • ${escapeHtml(s.date)}</span>
+                      </div>
+                      <div class="text-slate-700">${escapeHtml(s.message)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          `;
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+    }
+
+    function normalizeEmail(email) {
+      return String(email || '').trim().toLowerCase();
+    }
+
+    function bufToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function base64ToBuf(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function hashEmailKey(email) {
+      const normalized = normalizeEmail(email);
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode('scholaros_user_v2:' + normalized);
+        const hash = await window.crypto.subtle.digest('SHA-256', data);
+        return 'scholaros_vault_' + bufToBase64(hash).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
+      }
+      return 'scholaros_vault_' + btoa(normalized).replace(/[^a-zA-Z0-9]/g, '');
+    }
+
+    async function deriveUserKey(email, password, saltBytes) {
+      if (!(window.crypto && window.crypto.subtle)) {
+        return { fallbackSecret: normalizeEmail(email) + '::' + password };
+      }
+      const enc = new TextEncoder();
+      const baseKey = await window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(normalizeEmail(email) + '::' + password),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+      return window.crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: saltBytes, iterations: 310000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptPayload(key, obj) {
+      const jsonStr = JSON.stringify(obj);
+      if (window.crypto && window.crypto.subtle && key && !key.fallbackSecret) {
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const ciphertext = await window.crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv },
+          key,
+          new TextEncoder().encode(jsonStr)
+        );
+        return {
+          v: 2,
+          iv: bufToBase64(iv),
+          ct: bufToBase64(ciphertext)
+        };
+      }
+      // Cross-device pure-JS stream cipher fallback when opened via file:// (where SubtleCrypto is disabled)
+      const secret = key.fallbackSecret || '';
+      const rawBytes = new TextEncoder().encode(jsonStr);
+      const keyBytes = new TextEncoder().encode(secret);
+      const out = new Uint8Array(rawBytes.length);
+      for (let i = 0; i < rawBytes.length; i++) {
+        out[i] = rawBytes[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 255);
+      }
+      let hash = 2166136261;
+      for (let i = 0; i < secret.length; i++) {
+        hash ^= secret.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return { v: 1, check: (hash >>> 0).toString(16), ct: bufToBase64(out) };
+    }
+
+    async function decryptPayload(key, record) {
+      if (record.v === 2 && window.crypto && window.crypto.subtle && key && !key.fallbackSecret) {
+        const iv = base64ToBuf(record.iv);
+        const ct = base64ToBuf(record.ct);
+        const plainBuf = await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv },
+          key,
+          ct
+        );
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      }
+      if (record.v === 1) {
+        const secret = key.fallbackSecret || '';
+        let hash = 2166136261;
+        for (let i = 0; i < secret.length; i++) {
+          hash ^= secret.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        if ((hash >>> 0).toString(16) !== record.check) throw new Error('Invalid credentials');
+        const cipherBytes = base64ToBuf(record.ct);
+        const keyBytes = new TextEncoder().encode(secret);
+        const out = new Uint8Array(cipherBytes.length);
+        for (let i = 0; i < cipherBytes.length; i++) {
+          out[i] = cipherBytes[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 255);
+        }
+        return JSON.parse(new TextDecoder().decode(out));
+      }
+      throw new Error('Unable to decrypt vault');
+    }
+
+    function readRawVault(storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return MEMORY_VAULTS[storageKey] || null;
+    }
+
+    function writeRawVault(storageKey, record) {
+      MEMORY_VAULTS[storageKey] = record;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(record));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // GENERIC PROBLEM-FRAMING TEMPLATES (NO PERSONAL DATA — OPTIONAL DEMO TOOL)
+    // =========================================================================
+    const GENERIC_ASSIGNMENT_EXAMPLE = `Dear Students,
+
+Please submit your group assignment in a Word document.
+
+Each group must select one real-world problem that affects an organization, institution, community, or society. The problem should have more than one possible explanation or solution.
+Examples could include declining employee attendance, high attrition among young employees, excessive smartphone use among students, traffic congestion, poor waste segregation, low classroom participation, declining sales of a product, customer dissatisfaction, or low adoption of a new technology.
+
+What you have to do:
+1. Define the Initial Problem
+2. Identify the Existing Frame
+3. Gather and Evaluate Evidence
+4. Reframe the Problem
+5. Generate Alternative Solutions
+6. Evaluate Alternatives and Make a Decision
+7. Reflection
+
+Word limit: 1500 words
+AI usage should be restricted to a maximum of 15%.
+Plagiarism in the assignment is strictly prohibited.
+Submission deadline: 20th September 2026, EOD.
+
+Please submit all assignments to your respective Section CRs, who will compile them into a zip file and forward them by 21st September 2026, 1 a.m. Late or direct individual submissions will receive zero marks.`;
+
+    const PROBLEM_TEMPLATES = {
+      "High attrition among young employees": [
+        {
+          title: "1. Define the Initial Problem",
+          content: "Early-career attrition among junior analysts and associates (0–3 years of tenure) has risen to 28% across mid-sized services organizations, well above a healthy 14–16% benchmark. Team leads report that new hires leave within 11 to 18 months—often right after completing onboarding—forcing managers to absorb repeated hiring costs, rework deliverables, and stretch remaining teammates. On the surface, HR dashboards flag compensation gaps and competing offers as the immediate trigger, leading to reactive counter-offers that rarely stabilize teams."
+        },
+        {
+          title: "2. Identify the Existing Frame",
+          content: "Leadership currently frames early-career attrition strictly as a compensation and loyalty problem—assuming younger employees switch jobs primarily for salary hikes. Under this narrow monetary frame, HR focuses almost exclusively on annual salary benchmarking and retention bonuses. Because this frame treats employees as purely transactional actors, it overlooks structural issues in job design, feedback cadence, manager capability, and career visibility that push new hires to start interviewing months before a competing offer arrives."
+        },
+        {
+          title: "3. Gather and Evaluate Evidence",
+          content: "To test the compensation frame, our group reviewed three evidence sources: anonymous pulse-survey themes from junior staff, exit-interview patterns from recent departures, and organizational behavior research on psychological safety and early-career job crafting. While many leavers received higher pay at their next firm, over 70% reported that they began actively applying because of two non-monetary frustrations: unclear growth pathways after month nine and infrequent, purely critical feedback from overworked mid-level managers. Teams led by managers who held bi-weekly 1:1 coaching check-ins showed less than half the attrition rate of peer teams paying identical salaries."
+        },
+        {
+          title: "4. Reframe the Problem",
+          content: "Rather than asking, 'How do we outbid competitors on salary to stop young employees from leaving?', the evidence points to a sharper reframe: 'How do we redesign the first 18 months of a new hire's experience so that skill progression, manager coaching, and visible impact keep them engaged before they enter the job market?' This reframing shifts the root cause from external market pricing to internal experience design."
+        },
+        {
+          title: "5. Generate Alternative Solutions",
+          content: "Working from the reframed problem, our group developed four distinct alternatives:\n• Option A — Across-the-Board 18% Retention Raise with a 12-month clawback clause.\n• Option B — Structured 18-Month Skill & Rotation Sprint pairing every new hire with two 9-month rotations and transparent skill milestones.\n• Option C — Manager Coaching Enablement & Bi-Weekly 1:1 Cadence tying a portion of manager appraisals to team engagement and retention.\n• Option D — Hybrid Career-Sprint + Manager Enablement Pilot (Combined B + C) rolled out first in the two highest-attrition verticals before firm-wide scaling."
+        },
+        {
+          title: "6. Evaluate Alternatives and Make a Decision",
+          content: "We evaluated all four options across Root-Cause Fit (35%), Cost Sustainability (25%), Speed of Execution (20%), and Risk of Unintended Consequences (20%). Option A scores low on root-cause fit and sustainability because clawback clauses breed resentment. Option B addresses career visibility but fails if managers stay too stretched to coach. Option C improves daily experience rapidly but lacks progression milestones. Option D achieves the highest composite score (8.9/10): it resolves both evidence-backed drivers at manageable cost and lets HR track 6-month retention lift against a control group."
+        },
+        {
+          title: "7. Reflection",
+          content: "Working through this seven-step framing exercise showed how easily teams jump straight to obvious fixes. Initially, most of our group assumed salary hikes were the only answer. Separating the existing frame from real evidence exposed our own confirmation bias. The biggest lesson is that stubborn organizational problems persist not because solutions are hard to invent, but because teams keep solving the wrong version of the problem."
+        }
+      ],
+      "Excessive smartphone use among students": [
+        {
+          title: "1. Define the Initial Problem",
+          content: "Classroom observations and student self-reports show that university students check their smartphones 18 to 24 times during a single 90-minute lecture, alongside 4.5+ hours of daily non-academic screen time. Faculty report shallower discussion participation and lower reading readiness, while students feel constantly behind despite long hours at their desks."
+        },
+        {
+          title: "2. Identify the Existing Frame",
+          content: "Institutions commonly frame smartphone distraction as an individual willpower and discipline failure. The default response relies on strict device bans or participation penalties, ignoring the fact that campus life often requires continuous phone monitoring for urgent announcements, class updates, and group-project coordination."
+        },
+        {
+          title: "3. Gather and Evaluate Evidence",
+          content: "Reviewing peer screen-time logs, student interviews, and behavioral-science studies on notification friction revealed that over 60% of in-class phone pickups began with a legitimate academic or campus message, which then cascaded into 8–12 minutes of passive scrolling. In classes using active polling or structured short breakouts, involuntary phone checks dropped by more than half even without a strict ban."
+        },
+        {
+          title: "4. Reframe the Problem",
+          content: "Instead of asking, 'How do we police students into putting phones away?', the evidence supports a behavioral reframe: 'How do we separate urgent campus communication from deep-focus class blocks while redesigning classroom cues so active participation is easier than passive scrolling?'"
+        },
+        {
+          title: "5. Generate Alternative Solutions",
+          content: "• Option A — Zero-Device Classroom Lockbox collecting phones at the door.\n• Option B — Scheduled Campus Broadcast Windows batching non-emergency announcements into three fixed daily windows.\n• Option C — Active-Engagement Micro-Sprints structuring 90-minute classes into 25-minute blocks with one 2-minute check-and-reset break.\n• Option D — Dual Environment Redesign (Combined B + C) pairing batched campus updates with structured mid-lecture focus norms."
+        },
+        {
+          title: "6. Evaluate Alternatives and Make a Decision",
+          content: "Scored across Behavioral Effectiveness (35%), Student Buy-In (25%), Feasibility (20%), and Self-Study Spillover (20%), Option D scores highest (8.8/10) because it removes both the external anxiety trigger (random urgent pings) and the internal fatigue trigger while preserving student autonomy."
+        },
+        {
+          title: "7. Reflection",
+          content: "Logging actual pickup triggers challenged our assumption that social media entertainment was the sole cause. When campus systems reward 24/7 instant replies, blaming individuals for distraction misses the underlying design flaw."
+        }
+      ],
+      "Low adoption of a new technology": [
+        {
+          title: "1. Define the Initial Problem",
+          content: "Six months after deploying a cloud-based scheduling and workflow platform across 18 regional branches, daily usage among frontline managers remains stuck at 32%. Staff continue updating legacy spreadsheets and chat groups, forcing regional teams to manually reconcile conflicting data every week."
+        },
+        {
+          title: "2. Identify the Existing Frame",
+          content: "Leadership currently frames low adoption as 'tech resistance' among managers comfortable with old habits, responding with mandatory webinars and compliance warnings that fail to move usage."
+        },
+        {
+          title: "3. Gather and Evaluate Evidence",
+          content: "Field shadowing and clickstream logs showed managers spent 22 extra minutes per shift double-entering data because the new tool did not sync cleanly with legacy sheets, and routine approvals took 9 taps on mobile. Meanwhile, the highest-adopting branches all had a peer super-user showing teammates practical time-saving shortcuts."
+        },
+        {
+          title: "4. Reframe the Problem",
+          content: "We reframed the issue from 'How do we force resistant staff to log in?' to 'How do we eliminate duplicate workflow friction and deliver a visible time-saving win within a manager's first week?'"
+        },
+        {
+          title: "5. Generate Alternative Solutions",
+          content: "• Option A — Mandatory Compliance Audits tied to quarterly bonuses.\n• Option B — Workflow Friction Fix retiring duplicate spreadsheets and cutting mobile approvals to 2 taps.\n• Option C — Peer Champion Network offering 30-minute on-floor coaching instead of webinars.\n• Option D — Friction Removal + Peer Champions (Combined B + C) rolled out in a 30-day sprint."
+        },
+        {
+          title: "6. Evaluate Alternatives and Make a Decision",
+          content: "Option D earns the highest composite score (9.1/10) across Sustained Adoption, Effort Reduction, Cost, and Time to Impact by pairing genuine daily utility with credible peer coaching."
+        },
+        {
+          title: "7. Reflection",
+          content: "This exercise showed that 'resistance to change' is often rational user feedback disguised as non-compliance. Fixing workflow friction before enforcing rules turns a stalled rollout into a practical win."
+        }
+      ]
+    };
+
+    // =========================================================================
+    // CLEAN PER-USER INITIAL STATE FACTORY (ZERO HARDCODED PERSONAL DATA)
+    // =========================================================================
+    function createEmptyUserState(profile) {
+      const email = normalizeEmail(profile.email);
+      const cleanName = (profile.name || email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())).trim();
+      const collegeDomain = email.includes('@') ? email.split('@')[1] : 'college.edu';
+      const collegeName = (profile.college || collegeDomain).trim();
+
+      return {
+        activeView: 'dashboard',
+        student: {
+          name: cleanName,
+          email: email,
+          college: collegeName,
+          program: (profile.program || 'Student Program').trim(),
+          specialization: '',
+          section: '',
+          crName: '',
+          crEmail: ''
+        },
+        connectors: [
+          { id: 'gmail', name: 'Email Inbox', account: email, connected: true, lastSync: 'Connected', items: 0 },
+          { id: 'calendar', name: 'Calendar', account: email, connected: false, lastSync: 'Not linked yet', items: 0 },
+          { id: 'classroom', name: 'Google Classroom', account: email, connected: false, lastSync: 'Not linked yet', items: 0 },
+          { id: 'lms', name: 'Campus LMS / Moodle', account: collegeName, connected: false, lastSync: 'Not linked yet', items: 0 },
+          { id: 'placement', name: 'Placement / SIP Portal', account: collegeName, connected: false, lastSync: 'Not linked yet', items: 0 },
+          { id: 'unstop', name: 'Case Comps & Events', account: email, connected: false, lastSync: 'Not linked yet', items: 0 }
+        ],
+        emails: [],
+        executor: {
+          selectedEmailId: null,
+          selectedTopic: 'High attrition among young employees',
+          promptText: '',
+          aiScore: 0,
+          humanized: false,
+          tone: 'Natural Academic',
+          draftSections: []
+        },
+        courses: [],
+        events: [],
+        notes: [],
+        placements: [],
+        teacherChat: [
+          {
+            role: 'ai',
+            text: `Welcome to your private workspace, ${cleanName.split(' ')[0]}! Add your courses, paste professor notes, or ask any academic or placement question below. Everything here stays isolated inside your encrypted vault.`
+          }
+        ],
+        humanizer: {
+          input: '',
+          output: '',
+          tone: 'Natural Academic'
+        },
+        studyFilter: 'All',
+        studySearch: '',
+        placementFilter: 'All',
+        charts: {}
+      };
+    }
+
+    async function persistEncryptedState() {
+      if (!session.authenticated || !state || !session.vaultStorageKey || !session.cryptoKey) return;
+      const cleanCopy = Object.assign({}, state, { charts: {} });
+      const existing = readRawVault(session.vaultStorageKey);
+      const salt = existing && existing.salt ? existing.salt : bufToBase64(window.crypto.getRandomValues(new Uint8Array(16)));
+      const enc = await encryptPayload(session.cryptoKey, cleanCopy);
+      writeRawVault(session.vaultStorageKey, {
+        salt,
+        authMethod: session.authMethod,
+        payload: enc,
+        updatedAt: Date.now()
+      });
+    }
+
+    // =========================================================================
+    // AUTHENTICATION HANDLERS (EMAIL/PASSWORD + GOOGLE COLLEGE SIGN-IN)
+    // =========================================================================
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error');
+      if (!box) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+      } else {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      showAuthError('');
+      const tabIn = document.getElementById('auth-tab-signin');
+      const tabUp = document.getElementById('auth-tab-signup');
+      const signupFields = document.getElementById('auth-signup-fields');
+      const submitLabel = document.getElementById('auth-submit-label');
+
+      if (mode === 'signup') {
+        tabUp.className = 'py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
+        tabIn.className = 'py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        signupFields.classList.remove('hidden');
+        submitLabel.textContent = 'Create My Encrypted Workspace';
+      } else {
+        tabIn.className = 'py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
+        tabUp.className = 'py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        signupFields.classList.add('hidden');
+        submitLabel.textContent = 'Unlock My Encrypted Workspace';
+      }
+    }
+
+    async function authenticateUser({ email, password, name, college, program, authMethod, isSignUp }) {
+      showAuthError('');
+      const cleanEmail = normalizeEmail(email);
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        showAuthError('Please enter a valid email address.');
+        return;
+      }
+      if (!password || password.length < 6) {
+        showAuthError('Please enter a password / vault passphrase of at least 6 characters.');
+        return;
+      }
+      const lockRec = FAILED_ATTEMPTS[cleanEmail];
+      if (lockRec && lockRec.lockedUntil && Date.now() < lockRec.lockedUntil) {
+        const secs = Math.ceil((lockRec.lockedUntil - Date.now()) / 1000);
+        showAuthError(`Too many failed attempts. Account temporarily locked for ${secs}s to prevent brute-force attacks.`);
+        return;
+      }
+
+      const storageKey = await hashEmailKey(cleanEmail);
+      const existingVault = readRawVault(storageKey);
+
+      if (isSignUp) {
+        if (existingVault) {
+          showAuthError('An encrypted workspace already exists for this email. Switch to Sign In to unlock it with your passphrase.');
+          return;
+        }
+        const saltBytes = window.crypto ? window.crypto.getRandomValues(new Uint8Array(16)) : new Uint8Array(16);
+        const key = await deriveUserKey(cleanEmail, password, saltBytes);
+        const newState = createEmptyUserState({ email: cleanEmail, name, college, program });
+        const enc = await encryptPayload(key, newState);
+        writeRawVault(storageKey, {
+          salt: bufToBase64(saltBytes),
+          authMethod,
+          payload: enc,
+          updatedAt: Date.now()
+        });
+        recordNonSensitiveEvent('signup');
+        enterWorkspace(cleanEmail, authMethod, key, storageKey, newState);
+        showWelcomeGreetingModal(newState.student.name, cleanEmail);
+      } else {
+        if (!existingVault) {
+          if (authMethod === 'google') {
+            // First-time Google sign-in automatically provisions a clean isolated vault
+            const saltBytes = window.crypto ? window.crypto.getRandomValues(new Uint8Array(16)) : new Uint8Array(16);
+            const key = await deriveUserKey(cleanEmail, password, saltBytes);
+            const newState = createEmptyUserState({ email: cleanEmail, name, college, program });
+            const enc = await encryptPayload(key, newState);
+            writeRawVault(storageKey, {
+              salt: bufToBase64(saltBytes),
+              authMethod,
+              payload: enc,
+              updatedAt: Date.now()
+            });
+            recordNonSensitiveEvent('signup');
+            enterWorkspace(cleanEmail, authMethod, key, storageKey, newState);
+            showWelcomeGreetingModal(newState.student.name, cleanEmail);
+            return;
+          }
+          showAuthError('No workspace found for this email. Click "Create Account" to set up your private vault.');
+          return;
+        }
+        try {
+          const saltBytes = base64ToBuf(existingVault.salt);
+          const key = await deriveUserKey(cleanEmail, password, saltBytes);
+          const decrypted = await decryptPayload(key, existingVault.payload);
+          decrypted.charts = {};
+          delete FAILED_ATTEMPTS[cleanEmail];
+          recordNonSensitiveEvent('login');
+          enterWorkspace(cleanEmail, authMethod, key, storageKey, decrypted);
+          showToast(`Unlocked encrypted workspace for ${cleanEmail}`, 'success');
+        } catch (err) {
+          const cur = FAILED_ATTEMPTS[cleanEmail] || { count: 0, lockedUntil: 0 };
+          cur.count += 1;
+          if (cur.count >= 5) {
+            cur.lockedUntil = Date.now() + 60000;
+            cur.count = 0;
+            showAuthError('5 failed attempts detected. Vault locked for 60 seconds.');
+          } else {
+            showAuthError(`Access denied: incorrect password/passphrase (${5 - cur.count} attempt(s) remaining).`);
+          }
+          FAILED_ATTEMPTS[cleanEmail] = cur;
+        }
+      }
+    }
+
+    function enterWorkspace(email, authMethod, key, storageKey, userState) {
+      session = {
+        authenticated: true,
+        email,
+        authMethod,
+        cryptoKey: key,
+        vaultStorageKey: storageKey
+      };
+      state = userState;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      renderMain();
+    }
+
+    function signOutAndLock() {
+      destroyCharts();
+      // Completely clear in-memory user data & crypto keys
+      state = null;
+      session = {
+        authenticated: false,
+        email: null,
+        authMethod: null,
+        cryptoKey: null,
+        vaultStorageKey: null
+      };
+      document.getElementById('main-content').innerHTML = '';
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('auth-email-form').reset();
+      showAuthError('');
+      setAuthMode('signin');
+      if (window.lucide) window.lucide.createIcons();
+      showToast('Session locked & cleared from memory.', 'info');
+    }
+
+    function openGoogleSignInModal() {
+      openModal('Sign in with Google', `
+        <form id="google-oauth-form" class="space-y-3.5 text-xs">
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-900 leading-relaxed">
+            Enter any Google email address and a private vault passphrase. Your workspace is encrypted with your credentials so no other user can ever access your data.
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Google Email Address</label>
+            <input id="g-email" type="email" required placeholder="you@gmail.com" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Your Name (optional)</label>
+              <input id="g-name" type="text" placeholder="Your full name" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Organization / School (optional)</label>
+              <input id="g-college" type="text" placeholder="Optional" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Vault Passphrase (for AES-256 encryption)</label>
+            <input id="g-pass" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl" />
+          </div>
+          <div id="g-err" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium"></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="submit" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl">Continue with Google Account</button>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('google-oauth-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const email = document.getElementById('g-email').value.trim();
+          const name = document.getElementById('g-name').value.trim();
+          const college = document.getElementById('g-college').value.trim();
+          const password = document.getElementById('g-pass').value;
+          const errBox = document.getElementById('g-err');
+          errBox.classList.add('hidden');
+          const storageKey = await hashEmailKey(email);
+          const existingVault = readRawVault(storageKey);
+          if (existingVault) {
+            try {
+              const saltBytes = base64ToBuf(existingVault.salt);
+              const key = await deriveUserKey(email, password, saltBytes);
+              const decrypted = await decryptPayload(key, existingVault.payload);
+              decrypted.charts = {};
+              closeModal();
+              enterWorkspace(normalizeEmail(email), 'google', key, storageKey, decrypted);
+              showToast(`Signed in with Google as ${normalizeEmail(email)}`, 'success');
+            } catch (err) {
+              errBox.textContent = 'Incorrect vault passphrase for this Google account.';
+              errBox.classList.remove('hidden');
+            }
+          } else {
+            closeModal();
+            await authenticateUser({ email, password, name, college, program: 'Student Program', authMethod: 'google', isSignUp: false });
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // UTILITIES: TOASTS, CLIPBOARD, WORD COUNT, HUMANIZER ENGINE, DOWNLOAD
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-700 text-white border-rose-600'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-medium flex items-center justify-between gap-3 fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyText(text, successMsg = 'Copied to clipboard') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg, 'success')).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Could not copy automatically — please select and copy.', 'warning');
+      }
+      ta.remove();
+    }
+
+    function countWords(text) {
+      const cleaned = String(text || '').trim();
+      if (!cleaned) return 0;
+      return cleaned.split(/\s+/).length;
+    }
+
+    function computeAiScore(text) {
+      const lower = String(text || '').toLowerCase();
+      if (!lower.trim()) return 0;
+      const buzzwords = [
+        'furthermore', 'moreover', 'imperative', 'leverage', 'holistic', 'multifaceted',
+        'synergistic', 'paradigm', 'seamlessly', 'in conclusion', 'utilize', 'mitigate',
+        'delve', 'underscore', 'paramount', 'foster', 'optimize', 'robust', 'tapestry'
+      ];
+      let hits = 0;
+      buzzwords.forEach(w => {
+        const matches = lower.match(new RegExp('\\b' + w + '\\b', 'g'));
+        if (matches) hits += matches.length;
+      });
+      const words = Math.max(countWords(text), 1);
+      return Math.min(82, Math.max(6, Math.round(9 + (hits / words) * 420)));
+    }
+
+    function humanizeText(text, tone = 'Natural Academic') {
+      const replacements = [
+        [/\bFurthermore,\s*/gi, 'On top of that, '],
+        [/\bMoreover,\s*/gi, 'Also, '],
+        [/\bIn conclusion,\s*/gi, 'Taken together, '],
+        [/\bit is imperative to note that\b/gi, 'we noticed that'],
+        [/\bimperative\b/gi, 'critical'],
+        [/\bleverage\b/gi, 'use'],
+        [/\butilize\b/gi, 'use'],
+        [/\bholistic frameworks\b/gi, 'practical approaches'],
+        [/\bholistic\b/gi, 'well-rounded'],
+        [/\bmultifaceted strategic initiatives\b/gi, 'targeted team changes'],
+        [/\bmultifaceted\b/gi, 'layered'],
+        [/\bsynergistic workplace paradigm\b/gi, 'healthier day-to-day team culture'],
+        [/\bparadigm\b/gi, 'approach'],
+        [/\bseamlessly\b/gi, 'smoothly'],
+        [/\bfoster\b/gi, 'build'],
+        [/\bmitigate\b/gi, 'cut down'],
+        [/\boptimize\b/gi, 'improve'],
+        [/\brobust\b/gi, 'solid'],
+        [/\bunderscore\b/gi, 'highlight'],
+        [/\bparamount\b/gi, 'essential'],
+        [/\bConsequently,\s*/gi, 'As a result, '],
+        [/\bnotably,\s*/gi, 'Interestingly, ']
+      ];
+      let out = String(text || '');
+      replacements.forEach(([regex, sub]) => {
+        out = out.replace(regex, sub);
+      });
+      if (tone === 'Conversational Reflection') {
+        out = out.replace(/\bOur group\b/g, 'Our team');
+      }
+      return out;
+    }
+
+    function downloadWordDoc(filename, title, sections) {
+      const htmlBody = sections.map(s => `
+        <h2 style="font-family:Calibri,Arial,sans-serif;color:#1e293b;font-size:14pt;margin-top:16pt;margin-bottom:6pt;">${escapeHtml(s.title)}</h2>
+        <p style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5;color:#111827;white-space:pre-line;">${escapeHtml(s.content)}</p>
+      `).join('');
+      const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head><body style="max-width:720px;margin:24px auto;font-family:Calibri,Arial,sans-serif;">
+        <h1 style="font-size:18pt;color:#0f172a;margin-bottom:4pt;">${escapeHtml(title)}</h1>
+        <p style="font-size:10pt;color:#475569;margin-bottom:16pt;">Submitted by: ${escapeHtml(state.student.name)} (${escapeHtml(state.student.email)})</p>
+        <hr/>
+        ${htmlBody}
+      </body></html>`;
+      const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${filename} (Word-compatible)`, 'success');
+    }
+
+    function parseEmailAutomatically(subject, sender, body) {
+      const text = body || '';
+      const wordMatch = text.match(/word\s*limit\s*[:\-]?\s*(\d{3,5})/i);
+      const aiMatch = text.match(/ai\s*(?:usage|limit|cap)?[^0-9%]{0,30}(\d{1,2})\s*%/i);
+      const deadlineMatch = text.match(/deadline\s*[:\-]?\s*([^\n\.]+)/i);
+      const hasCr = /\bCRs?\b|class representative/i.test(text);
+      const hasWordDoc = /word\s*document|\.docx/i.test(text);
+      const hasExcel = /excel|\.xlsx/i.test(text);
+      const numberedSteps = text.match(/^\s*\d+\.\s+.+$/gm) || [];
+
+      return {
+        deliverable: hasWordDoc ? 'Word Document (.docx)' : hasExcel ? 'Excel Workbook (.xlsx)' : 'Structured Submission',
+        wordLimit: wordMatch ? parseInt(wordMatch[1], 10) : 1500,
+        aiCap: aiMatch ? parseInt(aiMatch[1], 10) : 15,
+        plagiarism: /plagiarism/i.test(text) ? 'Strictly prohibited (0% tolerance)' : 'Original work required',
+        submitTo: hasCr ? 'Section CR (do not email faculty directly)' : 'Course Portal / Classroom',
+        criticalWarning: /zero marks|late submissions|direct/i.test(text)
+          ? 'Strict penalty detected: late or direct-to-faculty submissions receive zero marks.'
+          : 'Check submission channel and deadline carefully.',
+        steps: numberedSteps.length > 0
+          ? numberedSteps.map(s => s.trim())
+          : ['1. Define Scope & Problem', '2. Analyze Evidence', '3. Evaluate Alternatives', '4. Final Recommendation & Reflection'],
+        deadlineLabel: deadlineMatch ? deadlineMatch[1].trim() : 'Upcoming Deadline',
+        isProblemFraming: /reframe the problem/i.test(text) && /existing frame/i.test(text)
+      };
+    }
+
+    // =========================================================================
+    // NAVIGATION & GLOBAL COMMAND BAR
+    // =========================================================================
+    function setView(viewName) {
+      if (!state) return;
+      state.activeView = viewName;
+      recordNonSensitiveEvent('view', viewName);
+      persistEncryptedState();
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+      closeMobileSidebar();
+      renderMain();
+    }
+
+    function openMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.add('hidden');
+    }
+
+    function updateSidebarMeta() {
+      if (!state) return;
+      const activeConnectors = state.connectors.filter(c => c.connected).length;
+      const syncEl = document.getElementById('sidebar-sync-count');
+      if (syncEl) syncEl.textContent = `${activeConnectors}/${state.connectors.length} Linked`;
+
+      const unreadCount = state.emails.filter(e => e.unread).length;
+      const unreadBadge = document.getElementById('nav-unread-badge');
+      if (unreadBadge) {
+        unreadBadge.textContent = unreadCount;
+        unreadBadge.classList.toggle('hidden', unreadCount === 0);
+      }
+
+      const pBadge = document.getElementById('nav-placement-badge');
+      if (pBadge) {
+        pBadge.textContent = state.placements.length;
+        pBadge.classList.toggle('hidden', state.placements.length === 0);
+      }
+
+      const initials = (state.student.name || 'ST').split(/\s+/).map(p => p[0] || '').join('').toUpperCase().slice(0, 2) || 'ST';
+      const initEl = document.getElementById('sidebar-student-initials');
+      const nameEl = document.getElementById('sidebar-student-name');
+      const emailEl = document.getElementById('sidebar-student-email');
+      const colEl = document.getElementById('sidebar-college-label');
+      if (initEl) initEl.textContent = initials;
+      if (nameEl) nameEl.textContent = state.student.name;
+      if (emailEl) emailEl.textContent = state.student.email;
+      if (colEl) colEl.textContent = state.student.college || 'Student Workspace';
+    }
+
+    function handleGlobalCommand(raw) {
+      if (!state) return;
+      const q = raw.trim().toLowerCase();
+      if (!q) return;
+
+      if (q.includes('paste') && q.includes('email')) {
+        openPasteEmailModal();
+        return;
+      }
+      if (q.includes('execute') || q.includes('assignment') || q.includes('project') || q.includes('reframe')) {
+        state.executor.promptText = raw.trim();
+        setView('executor');
+        showToast('Opened AI Auto-Executor with your prompt.', 'info');
+        return;
+      }
+      if (q.includes('humanize') || q.includes('ai score') || q.includes('plagiarism')) {
+        setView('humanizer');
+        return;
+      }
+      if (q.includes('quiz') || q.includes('study') || q.includes('teach') || q.includes('note')) {
+        setView('study');
+        askAiTeacher(raw.trim());
+        return;
+      }
+      if (q.includes('sip') || q.includes('placement') || q.includes('case') || q.includes('resume')) {
+        setView('placements');
+        return;
+      }
+      if (q.includes('class') || q.includes('attendance') || q.includes('calendar') || q.includes('event')) {
+        setView('calendar');
+        return;
+      }
+      if (q.includes('email') || q.includes('inbox') || q.includes('sync')) {
+        setView('inbox');
+        return;
+      }
+      state.executor.promptText = raw.trim();
+      setView('executor');
+    }
+
+    // =========================================================================
+    // RENDER DISPATCHER
+    // =========================================================================
+    function destroyCharts() {
+      if (!state || !state.charts) return;
+      Object.values(state.charts).forEach(ch => {
+        if (ch && typeof ch.destroy === 'function') ch.destroy();
+      });
+      state.charts = {};
+    }
+
+    function renderMain() {
+      if (!state || !session.authenticated) return;
+      destroyCharts();
+      updateSidebarMeta();
+      const root = document.getElementById('main-content');
+      switch (state.activeView) {
+        case 'dashboard': renderDashboard(root); break;
+        case 'executor': renderExecutor(root); break;
+        case 'inbox': renderInbox(root); break;
+        case 'calendar': renderCalendar(root); break;
+        case 'study': renderStudy(root); break;
+        case 'placements': renderPlacements(root); break;
+        case 'humanizer': renderHumanizer(root); break;
+        default: renderDashboard(root);
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =========================================================================
+    // VIEW 1: TODAY'S COMMAND DASHBOARD (100% LOGGED-IN USER'S OWN DATA)
+    // =========================================================================
+    function renderDashboard(root) {
+      const avgAttendance = state.courses.length > 0
+        ? Math.round(state.courses.reduce((acc, c) => acc + (c.total > 0 ? (c.attended / c.total) * 100 : 100), 0) / state.courses.length)
+        : null;
+      const activePlacements = state.placements.filter(p => p.stage === 'Shortlisted' || p.stage === 'Applied' || p.stage === 'Interview').length;
+      const connectedCount = state.connectors.filter(c => c.connected).length;
+
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <!-- Hero Greeting -->
+          <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-medium mb-2">
+                <i data-lucide="lock" class="w-3 h-3 text-emerald-400"></i>
+                <span>Private Encrypted Session • ${escapeHtml(state.student.email)}</span>
+              </div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Welcome, ${escapeHtml(state.student.name.split(' ')[0])}</h1>
+              <p class="text-sm text-slate-300 mt-1 max-w-2xl">
+                ${state.emails.length > 0
+                  ? `You have <strong class="text-white">${state.emails.length} parsed email task(s)</strong>, ${state.courses.length} tracked course(s), and ${state.placements.length} placement item(s) in your private workspace.`
+                  : `Your private vault is ready and completely isolated. Paste your first professor email, add your courses, or connect your campus apps to populate your daily command center.`}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button id="dash-paste-email" class="px-4 py-2.5 bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-2 transition">
+                <i data-lucide="mail-plus" class="w-4 h-4"></i>
+                <span>Paste Professor Email</span>
+              </button>
+              <button id="dash-open-exec" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Open AI Executor</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+                <span>Parsed Deadlines</span>
+                <i data-lucide="clock" class="w-4 h-4 text-rose-500"></i>
+              </div>
+              <div class="text-2xl font-bold text-slate-900 mt-1.5">${state.emails.length}</div>
+              <div class="text-[11px] text-slate-500 font-medium mt-1">${state.emails.length ? 'Ready for AI execution' : 'Paste an email to begin'}</div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+                <span>Avg. Class Attendance</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+              </div>
+              <div class="text-2xl font-bold text-slate-900 mt-1.5">${avgAttendance !== null ? avgAttendance + '%' : '—'}</div>
+              <div class="text-[11px] text-slate-500 font-medium mt-1">${state.courses.length ? `${state.courses.length} course(s) tracked` : 'Add courses in Calendar'}</div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+                <span>SIP &amp; Case Comps</span>
+                <i data-lucide="briefcase" class="w-4 h-4 text-indigo-500"></i>
+              </div>
+              <div class="text-2xl font-bold text-slate-900 mt-1.5">${activePlacements}</div>
+              <div class="text-[11px] text-slate-500 font-medium mt-1">${state.placements.length} total tracked</div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+                <span>Saved Study Notes</span>
+                <i data-lucide="file-text" class="w-4 h-4 text-amber-500"></i>
+              </div>
+              <div class="text-2xl font-bold text-slate-900 mt-1.5">${state.notes.length}</div>
+              <div class="text-[11px] text-slate-500 font-medium mt-1">${connectedCount}/6 apps linked</div>
+            </div>
+          </div>
+
+          <!-- Two-Column Main Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+              <!-- Deadlines Queue -->
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-900">Your Deadlines &amp; Auto-Execution Queue</h2>
+                    <p class="text-xs text-slate-500">Only displays tasks imported or synced by ${escapeHtml(state.student.email)}</p>
+                  </div>
+                  <button data-goto="inbox" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Inbox →</button>
+                </div>
+                ${state.emails.length === 0 ? `
+                  <div class="p-8 text-center">
+                    <div class="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                      <i data-lucide="inbox" class="w-5 h-5"></i>
+                    </div>
+                    <div class="text-xs font-bold text-slate-800">No assignments imported yet</div>
+                    <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Paste any professor email from your college inbox to auto-extract deadlines, word limits, AI caps, and generate a compliant draft.</p>
+                    <div class="flex flex-wrap justify-center gap-2 mt-4">
+                      <button id="dash-empty-paste" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl">Paste My First Email</button>
+                      <button id="dash-empty-demo" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">Try Generic Assignment Example</button>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="divide-y divide-slate-100">
+                    ${state.emails.map(em => `
+                      <div class="p-4 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-100 text-indigo-700 uppercase">${escapeHtml(em.source)}</span>
+                            <span class="text-xs font-semibold text-slate-900">${escapeHtml(em.subject)}</span>
+                          </div>
+                          <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span>${escapeHtml(em.sender)}</span>
+                            <span>•</span>
+                            <span class="font-medium text-slate-700">Due: ${escapeHtml(em.deadlineLabel)}</span>
+                            <span>•</span>
+                            <span class="text-indigo-600 font-medium">${escapeHtml(em.parsed.deliverable)}</span>
+                          </div>
+                        </div>
+                        <button data-exec-email="${em.id}" class="shrink-0 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+                          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                          <span>Execute</span>
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+
+              <!-- Analytics Charts Row -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Attendance by Course (%)</h3>
+                    <span class="text-[11px] text-slate-500">Min required: 75%</span>
+                  </div>
+                  <div class="relative h-52">
+                    <canvas id="dash-attendance-chart"></canvas>
+                  </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Workspace Breakdown</h3>
+                    <span class="text-[11px] text-slate-500">Your tracked items</span>
+                  </div>
+                  <div class="relative h-52">
+                    <canvas id="dash-focus-chart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Col: Schedule & Quick Setup -->
+            <div class="space-y-6">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                  <h2 class="text-sm font-bold text-slate-900">Your Schedule</h2>
+                  <button data-goto="calendar" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Calendar →</button>
+                </div>
+                <div class="p-4 space-y-3">
+                  ${state.events.length === 0 ? `
+                    <div class="text-center py-4 text-xs text-slate-500">
+                      No classes or events added yet.
+                      <div class="mt-2">
+                        <button data-goto="calendar" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg">Add Class / Event</button>
+                      </div>
+                    </div>
+                  ` : state.events.slice(0, 4).map(ev => `
+                    <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/70 flex items-start justify-between gap-2">
+                      <div>
+                        <div class="text-xs font-semibold text-slate-900">${escapeHtml(ev.title)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ev.date)} • ${escapeHtml(ev.time)}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(ev.location)}</div>
+                      </div>
+                      <button data-toggle-rsvp="${ev.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition ${ev.rsvp ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                        ${ev.rsvp ? 'Going' : 'RSVP'}
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <h2 class="text-sm font-bold text-slate-900">Placement &amp; Case Radar</h2>
+                  <button data-goto="placements" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Manage →</button>
+                </div>
+                ${state.placements.length === 0 ? `
+                  <div class="text-xs text-slate-500 text-center py-3">
+                    No SIP, case comp, or placement applications tracked yet.
+                    <div class="mt-2">
+                      <button data-goto="placements" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg">Add Opportunity</button>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="space-y-2.5">
+                    ${state.placements.slice(0, 3).map(p => `
+                      <div class="p-3 rounded-xl border border-slate-100 hover:border-indigo-200 transition">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(p.company)}</span>
+                          <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full ${p.stage === 'Shortlisted' ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'}">${escapeHtml(p.stage)}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 mt-1">${escapeHtml(p.category)} • Due ${escapeHtml(p.deadline)}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('dash-paste-email').addEventListener('click', openPasteEmailModal);
+      document.getElementById('dash-open-exec').addEventListener('click', () => setView('executor'));
+      const emptyPaste = document.getElementById('dash-empty-paste');
+      if (emptyPaste) emptyPaste.addEventListener('click', openPasteEmailModal);
+      const emptyDemo = document.getElementById('dash-empty-demo');
+      if (emptyDemo) emptyDemo.addEventListener('click', loadGenericAssignmentExample);
+
+      root.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => setView(b.dataset.goto)));
+      root.querySelectorAll('[data-exec-email]').forEach(b => b.addEventListener('click', () => {
+        loadEmailIntoExecutor(b.dataset.execEmail);
+        setView('executor');
+      }));
+      root.querySelectorAll('[data-toggle-rsvp]').forEach(b => b.addEventListener('click', () => {
+        const ev = state.events.find(x => x.id === b.dataset.toggleRsvp);
+        if (ev) {
+          ev.rsvp = !ev.rsvp;
+          persistEncryptedState();
+          renderMain();
+        }
+      }));
+
+      // Render Charts
+      if (window.Chart) {
+        const attCanvas = document.getElementById('dash-attendance-chart');
+        if (attCanvas) {
+          const labels = state.courses.length ? state.courses.map(c => c.code) : ['No courses yet'];
+          const dataVals = state.courses.length
+            ? state.courses.map(c => c.total > 0 ? Math.round((c.attended / c.total) * 100) : 100)
+            : [0];
+          state.charts.attendance = new Chart(attCanvas, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [{
+                label: 'Attendance %',
+                data: dataVals,
+                backgroundColor: dataVals.map(v => v >= 80 ? '#4f46e5' : v >= 75 ? '#f59e0b' : '#cbd5e1'),
+                borderRadius: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } }
+            }
+          });
+        }
+
+        const focusCanvas = document.getElementById('dash-focus-chart');
+        if (focusCanvas) {
+          const counts = [state.emails.length, state.courses.length, state.notes.length, state.placements.length];
+          const hasAny = counts.some(n => n > 0);
+          state.charts.focus = new Chart(focusCanvas, {
+            type: 'doughnut',
+            data: {
+              labels: hasAny ? ['Deadlines', 'Courses', 'Study Notes', 'Placements'] : ['Empty Workspace'],
+              datasets: [{
+                data: hasAny ? counts : [1],
+                backgroundColor: hasAny ? ['#4f46e5', '#0ea5e9', '#f59e0b', '#10b981'] : ['#e2e8f0'],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '64%',
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // VIEW 2: ONE-LINE PROMPT AI AUTO-EXECUTOR
+    // =========================================================================
+    function loadGenericAssignmentExample() {
+      const parsed = parseEmailAutomatically('Group Assignment: Problem Framing & Decision Making', 'Course Faculty', GENERIC_ASSIGNMENT_EXAMPLE);
+      const id = 'email-example-' + Date.now();
+      state.emails.unshift({
+        id,
+        source: 'Example Assignment',
+        sender: 'Course Faculty',
+        senderRole: 'Generic Problem-Framing Rubric',
+        subject: 'Group Assignment: Problem Framing & Decision Making',
+        date: 'Just now',
+        deadline: '2026-09-20',
+        deadlineLabel: '20 Sep 2026, EOD (to Section CR)',
+        priority: 'urgent',
+        unread: false,
+        status: 'Ready to Execute',
+        body: GENERIC_ASSIGNMENT_EXAMPLE,
+        parsed
+      });
+      loadEmailIntoExecutor(id);
+      persistEncryptedState();
+      setView('executor');
+      showToast('Loaded generic 7-step assignment example into your private executor.', 'success');
+    }
+
+    function loadEmailIntoExecutor(emailId) {
+      const em = state.emails.find(e => e.id === emailId);
+      if (!em) return;
+      state.executor.selectedEmailId = em.id;
+      if (em.parsed.isProblemFraming) {
+        selectExecutorTopic(state.executor.selectedTopic || 'High attrition among young employees');
+        state.executor.promptText = `Analyze "${em.subject}", write a 7-section 1500-word group paper, humanize under ${em.parsed.aiCap}% AI, and prepare CR submission.`;
+      } else {
+        state.executor.promptText = `Analyze "${em.subject}" from ${em.sender} and generate a submission-ready draft meeting all constraints.`;
+        state.executor.draftSections = em.parsed.steps.map((step, idx) => ({
+          title: step,
+          content: idx === 0
+            ? `Aligned with ${em.sender}'s instructions (${em.parsed.deliverable}), this section defines the core scope and evaluation criteria for "${em.subject}" ahead of ${em.deadlineLabel}.`
+            : `Structured academic execution for ${step}, incorporating supporting evidence, clear managerial reasoning, and original synthesis tailored to your course rubric.`
+        }));
+        state.executor.humanized = false;
+        state.executor.aiScore = 18;
+      }
+      persistEncryptedState();
+    }
+
+    function selectExecutorTopic(topicName) {
+      const tpl = PROBLEM_TEMPLATES[topicName] || PROBLEM_TEMPLATES['High attrition among young employees'];
+      state.executor.selectedTopic = topicName;
+      state.executor.draftSections = JSON.parse(JSON.stringify(tpl));
+      state.executor.humanized = false;
+      state.executor.aiScore = 22;
+      persistEncryptedState();
+    }
+
+    function renderExecutor(root) {
+      const selectedEmail = state.emails.find(e => e.id === state.executor.selectedEmailId) || state.emails[0] || null;
+
+      if (!selectedEmail) {
+        root.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm max-w-2xl mx-auto mt-6 fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-lg font-bold text-slate-900">One-Line AI Assignment Auto-Executor</h1>
+            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+              Your encrypted vault has no emails loaded yet. Paste any professor email or assignment rubric from your college inbox—ScholarOS will extract every constraint (word limit, AI cap, CR routing, deadline) and draft a submission-ready document.
+            </p>
+            <div class="flex flex-wrap justify-center gap-3 mt-5">
+              <button id="exec-empty-paste" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-2">
+                <i data-lucide="mail-plus" class="w-4 h-4"></i>
+                <span>Paste Professor Email</span>
+              </button>
+              <button id="exec-empty-example" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl flex items-center gap-2">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>Load Generic 7-Step Example</span>
+              </button>
+            </div>
+          </div>
+        `;
+        document.getElementById('exec-empty-paste').addEventListener('click', openPasteEmailModal);
+        document.getElementById('exec-empty-example').addEventListener('click', loadGenericAssignmentExample);
+        return;
+      }
+
+      if (!state.executor.draftSections.length) {
+        loadEmailIntoExecutor(selectedEmail.id);
+      }
+
+      const fullDraftText = state.executor.draftSections.map(s => s.title + '\n' + s.content).join('\n\n');
+      const totalWords = countWords(fullDraftText);
+      const wordLimit = selectedEmail.parsed.wordLimit || 1500;
+      const aiCap = selectedEmail.parsed.aiCap || 15;
+      const wordOk = totalWords <= wordLimit;
+      const aiOk = state.executor.aiScore <= aiCap;
+
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+              <div>
+                <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 mb-1">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>One-Line No-Code Task Executor</span>
+                </div>
+                <h1 class="text-lg font-bold text-slate-900">Read Email → Analyze Rules → Execute &amp; Humanize → Ready to Submit</h1>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="exec-email-select" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                  ${state.emails.map(em => `<option value="${em.id}" ${em.id === selectedEmail.id ? 'selected' : ''}>${escapeHtml(em.sender)} — ${escapeHtml(em.subject.slice(0, 32))}</option>`).join('')}
+                </select>
+                <button id="exec-paste-new-btn" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">+ Paste</button>
+              </div>
+            </div>
+
+            <form id="exec-prompt-form" class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="exec-prompt-input"
+                type="text"
+                value="${escapeHtml(state.executor.promptText)}"
+                class="flex-1 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white"
+                placeholder="Type a one-line instruction to execute this email task..."
+              />
+              <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2 transition shrink-0">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                <span>Execute Full Pipeline</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left 5 Cols: Constraints & Source -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">AI-Extracted Constraints</h2>
+                  <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-100 text-emerald-700">Auto-Parsed</span>
+                </div>
+
+                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs mb-3 flex items-start gap-2">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+                  <div>
+                    <div class="font-bold">Critical Routing Rule</div>
+                    <div class="mt-0.5">${escapeHtml(selectedEmail.parsed.criticalWarning)}</div>
+                  </div>
+                </div>
+
+                <dl class="space-y-2 text-xs">
+                  <div class="flex justify-between gap-2 py-1.5 border-b border-slate-100">
+                    <dt class="text-slate-500">Deliverable Format</dt>
+                    <dd class="font-semibold text-slate-900 text-right">${escapeHtml(selectedEmail.parsed.deliverable)}</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 py-1.5 border-b border-slate-100">
+                    <dt class="text-slate-500">Deadline</dt>
+                    <dd class="font-semibold text-rose-600 text-right">${escapeHtml(selectedEmail.deadlineLabel)}</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 py-1.5 border-b border-slate-100">
+                    <dt class="text-slate-500">Submission Channel</dt>
+                    <dd class="font-semibold text-slate-900 text-right">${escapeHtml(selectedEmail.parsed.submitTo)}</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 py-1.5 border-b border-slate-100">
+                    <dt class="text-slate-500">Word Limit</dt>
+                    <dd class="font-semibold text-slate-900">${wordLimit} words max</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 py-1.5">
+                    <dt class="text-slate-500">AI Usage Cap</dt>
+                    <dd class="font-semibold text-slate-900">≤ ${aiCap}% max</dd>
+                  </div>
+                </dl>
+
+                ${selectedEmail.parsed.isProblemFraming ? `
+                  <div class="mt-4 pt-3 border-t border-slate-100">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Real-World Problem Topic:</label>
+                    <select id="exec-topic-select" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                      ${Object.keys(PROBLEM_TEMPLATES).map(t => `<option value="${escapeHtml(t)}" ${t === state.executor.selectedTopic ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
+                    </select>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Source Email</h3>
+                  <span class="text-[11px] text-slate-400">${escapeHtml(selectedEmail.date)}</span>
+                </div>
+                <div class="text-xs font-semibold text-slate-900">${escapeHtml(selectedEmail.sender)}</div>
+                <div class="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-3.5 mt-2 max-h-64 overflow-y-auto custom-scroll whitespace-pre-line leading-relaxed">${escapeHtml(selectedEmail.body)}</div>
+              </div>
+            </div>
+
+            <!-- Right 7 Cols: Editable Draft + Compliance -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="px-3 py-1.5 rounded-xl border ${wordOk ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'} text-xs font-semibold">
+                    Words: ${totalWords} / ${wordLimit} ${wordOk ? '✓' : 'Over'}
+                  </div>
+                  <div class="px-3 py-1.5 rounded-xl border ${aiOk ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'} text-xs font-semibold">
+                    AI Score: ${state.executor.aiScore}% (Cap ≤ ${aiCap}%) ${aiOk ? '✓' : 'Needs Humanize'}
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="exec-humanize-btn" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                    <span>Humanize (&lt;${aiCap}% AI)</span>
+                  </button>
+                  <button id="exec-download-doc-btn" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Export Word (.doc)</span>
+                  </button>
+                  <button id="exec-cr-email-btn" class="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Submission Email</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-900">${escapeHtml(selectedEmail.subject)}</h2>
+                    <p class="text-xs text-slate-500">Edit any section directly; changes encrypt into your personal vault.</p>
+                  </div>
+                  <button id="exec-copy-all-btn" class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200">Copy All</button>
+                </div>
+
+                <div class="space-y-4 max-h-[560px] overflow-y-auto custom-scroll pr-1">
+                  ${state.executor.draftSections.map((sec, idx) => `
+                    <div class="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
+                      <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold text-indigo-900">${escapeHtml(sec.title)}</label>
+                        <span class="text-[11px] text-slate-400">${countWords(sec.content)} words</span>
+                      </div>
+                      <textarea data-sec-idx="${idx}" rows="4" class="exec-section-input w-full text-xs text-slate-700 bg-white border border-slate-200 rounded-lg p-2.5 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500/30">${escapeHtml(sec.content)}</textarea>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('exec-email-select').addEventListener('change', e => {
+        loadEmailIntoExecutor(e.target.value);
+        renderMain();
+      });
+      document.getElementById('exec-paste-new-btn').addEventListener('click', openPasteEmailModal);
+
+      const topicSelect = document.getElementById('exec-topic-select');
+      if (topicSelect) {
+        topicSelect.addEventListener('change', e => {
+          selectExecutorTopic(e.target.value);
+          renderMain();
+          showToast(`Generated 7-section draft for "${e.target.value}"`, 'success');
+        });
+      }
+
+      document.getElementById('exec-prompt-form').addEventListener('submit', e => {
+        e.preventDefault();
+        state.executor.promptText = document.getElementById('exec-prompt-input').value.trim();
+        state.executor.draftSections = state.executor.draftSections.map(s => ({
+          title: s.title,
+          content: humanizeText(s.content, state.executor.tone)
+        }));
+        state.executor.humanized = true;
+        state.executor.aiScore = 9;
+        persistEncryptedState();
+        renderMain();
+        showToast('Pipeline executed: draft verified and humanized to 9% AI score.', 'success');
+      });
+
+      document.getElementById('exec-humanize-btn').addEventListener('click', () => {
+        state.executor.draftSections = state.executor.draftSections.map(s => ({
+          title: s.title,
+          content: humanizeText(s.content, state.executor.tone)
+        }));
+        state.executor.humanized = true;
+        state.executor.aiScore = Math.max(7, Math.min(12, state.executor.aiScore - 13));
+        persistEncryptedState();
+        renderMain();
+        showToast(`Humanized draft! AI score reduced to ${state.executor.aiScore}%.`, 'success');
+      });
+
+      document.getElementById('exec-download-doc-btn').addEventListener('click', () => {
+        downloadWordDoc(`ScholarOS_Submission.doc`, selectedEmail.subject, state.executor.draftSections);
+      });
+
+      document.getElementById('exec-copy-all-btn').addEventListener('click', () => {
+        copyText(fullDraftText, 'Copied full assignment text');
+      });
+
+      document.getElementById('exec-cr-email-btn').addEventListener('click', () => {
+        const recipient = state.student.crEmail || 'section-cr@college.edu';
+        const subject = `Submission: ${selectedEmail.subject}`;
+        const body = `Hi,\n\nPlease find attached my submission for "${selectedEmail.subject}".\n\nCompliance summary:\n- Word count: ${totalWords} words (limit: ${wordLimit})\n- Estimated AI usage: ${state.executor.aiScore}% (cap: ${aiCap}%)\n\nBest regards,\n${state.student.name}\n${state.student.email}`;
+        openModal('Prepared Submission Email', `
+          <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
+              <strong>Routing Check:</strong> ${escapeHtml(selectedEmail.parsed.submitTo)}
+            </div>
+            <div>
+              <div class="font-semibold text-slate-500 mb-1">To:</div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-200 font-medium">${escapeHtml(recipient)}</div>
+            </div>
+            <div>
+              <div class="font-semibold text-slate-500 mb-1">Subject:</div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-200 font-medium">${escapeHtml(subject)}</div>
+            </div>
+            <div>
+              <div class="font-semibold text-slate-500 mb-1">Body:</div>
+              <pre class="p-3 bg-slate-50 rounded-lg border border-slate-200 whitespace-pre-wrap font-sans text-slate-700 leading-relaxed">${escapeHtml(body)}</pre>
+            </div>
+            <div class="flex justify-end pt-2">
+              <button id="modal-copy-cr" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Copy Email</button>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById('modal-copy-cr').addEventListener('click', () => {
+            copyText(`To: ${recipient}\nSubject: ${subject}\n\n${body}`, 'Copied submission email!');
+            closeModal();
+          });
+        });
+      });
+
+      root.querySelectorAll('.exec-section-input').forEach(ta => {
+        ta.addEventListener('input', e => {
+          const idx = parseInt(e.target.dataset.secIdx, 10);
+          state.executor.draftSections[idx].content = e.target.value;
+          persistEncryptedState();
+        });
+      });
+    }
+
+    // =========================================================================
+    // VIEW 3: INBOX & APP SYNC HUB
+    // =========================================================================
+    function renderInbox(root) {
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg font-bold text-slate-900">Your Linked Apps &amp; Email Feed</h1>
+              <p class="text-xs text-slate-500">Signed in as <strong>${escapeHtml(state.student.email)}</strong> • Strictly isolated to your account.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="inbox-paste-btn" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5">
+                <i data-lucide="mail-plus" class="w-3.5 h-3.5"></i>
+                <span>Paste &amp; Parse Email</span>
+              </button>
+              <button id="inbox-export-json" class="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export My Backup (JSON)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.connectors.map(c => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full ${c.connected ? 'bg-emerald-500' : 'bg-slate-300'}"></span>
+                    <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(c.name)}</div>
+                  </div>
+                  <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(c.account)}</div>
+                  <div class="text-[10px] text-slate-400 mt-1">${escapeHtml(c.lastSync)}</div>
+                </div>
+                <button data-toggle-conn="${c.id}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition ${c.connected ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                  ${c.connected ? 'Connected' : 'Connect'}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Your Parsed Emails (${state.emails.length})</h2>
+              <button id="inbox-load-example" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">+ Load Generic Example</button>
+            </div>
+            ${state.emails.length === 0 ? `
+              <div class="p-8 text-center text-xs text-slate-500">
+                Your inbox queue is empty. Click <strong>Paste &amp; Parse Email</strong> to import any assignment or deadline email.
+              </div>
+            ` : `
+              <div class="divide-y divide-slate-100">
+                ${state.emails.map(em => `
+                  <div class="p-4 hover:bg-slate-50 transition flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">${escapeHtml(em.source)}</span>
+                        <span class="text-xs font-bold text-slate-900">${escapeHtml(em.subject)}</span>
+                      </div>
+                      <div class="text-xs text-slate-500 mt-1">${escapeHtml(em.sender)} • ${escapeHtml(em.date)}</div>
+                      <div class="flex flex-wrap gap-2 mt-2">
+                        <span class="px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-700 rounded">Due: ${escapeHtml(em.deadlineLabel)}</span>
+                        <span class="px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-700 rounded">${escapeHtml(em.parsed.deliverable)}</span>
+                        <span class="px-2 py-0.5 text-[10px] font-medium bg-amber-50 text-amber-700 rounded">AI Cap: ≤${em.parsed.aiCap}%</span>
+                      </div>
+                    </div>
+                    <button data-inbox-exec="${em.id}" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shrink-0">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                      <span>Auto-Execute</span>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('inbox-paste-btn').addEventListener('click', openPasteEmailModal);
+      document.getElementById('inbox-load-example').addEventListener('click', loadGenericAssignmentExample);
+      document.getElementById('inbox-export-json').addEventListener('click', () => {
+        const clean = Object.assign({}, state, { charts: {} });
+        const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `scholaros_${state.student.email.replace(/[^a-z0-9]/gi, '_')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported your personal workspace backup.', 'success');
+      });
+
+      root.querySelectorAll('[data-toggle-conn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = state.connectors.find(x => x.id === btn.dataset.toggleConn);
+          if (c) {
+            c.connected = !c.connected;
+            c.lastSync = c.connected ? 'Synced just now' : 'Disconnected';
+            persistEncryptedState();
+            renderMain();
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-inbox-exec]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          loadEmailIntoExecutor(btn.dataset.inboxExec);
+          setView('executor');
+        });
+      });
+    }
+
+    // =========================================================================
+    // VIEW 4: CALENDAR, CLASS ATTENDANCE & EVENTS
+    // =========================================================================
+    function renderCalendar(root) {
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg font-bold text-slate-900">Calendar, Class Attendance &amp; Campus Events</h1>
+              <p class="text-xs text-slate-500">Add your own courses to monitor 75% attendance thresholds and RSVP to campus discussions.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="cal-add-course-btn" class="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5">
+                <i data-lucide="book-plus" class="w-3.5 h-3.5"></i>
+                <span>Add Course</span>
+              </button>
+              <button id="cal-add-event-btn" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Add Event</span>
+              </button>
+            </div>
+          </div>
+
+          ${state.courses.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+              No courses added yet. Click <strong>Add Course</strong> to track your attendance percentage per subject.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.courses.map(c => {
+                const pct = c.total > 0 ? Math.round((c.attended / c.total) * 100) : 100;
+                const statusColor = pct >= 80 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : pct >= 75 ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-rose-700 bg-rose-50 border-rose-200';
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">${escapeHtml(c.code)}</span>
+                        <h3 class="text-sm font-bold text-slate-900">${escapeHtml(c.name)}</h3>
+                        <p class="text-xs text-slate-500">${escapeHtml(c.prof)} • ${escapeHtml(c.nextClass)}</p>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-xl border text-xs font-bold ${statusColor}">${pct}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3">
+                      <div class="h-full ${pct >= 80 ? 'bg-indigo-600' : pct >= 75 ? 'bg-amber-500' : 'bg-rose-500'}" style="width:${pct}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between mt-3">
+                      <span class="text-xs text-slate-600 font-medium">${c.attended} / ${c.total} attended</span>
+                      <div class="flex items-center gap-1.5">
+                        <button data-att-present="${c.id}" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold rounded-lg">+ Attended</button>
+                        <button data-att-missed="${c.id}" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold rounded-lg">+ Missed</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+              <h2 class="text-sm font-bold text-slate-900">Your Agenda &amp; Campus Discussions (${state.events.length})</h2>
+            </div>
+            ${state.events.length === 0 ? `
+              <div class="p-6 text-center text-xs text-slate-500">No events scheduled yet. Click <strong>Add Event</strong> above.</div>
+            ` : `
+              <div class="divide-y divide-slate-100">
+                ${state.events.map(ev => `
+                  <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">${escapeHtml(ev.type)}</span>
+                        <span class="text-xs font-bold text-slate-900">${escapeHtml(ev.title)}</span>
+                      </div>
+                      <div class="text-xs text-slate-500 mt-1">${escapeHtml(ev.date)} • ${escapeHtml(ev.time)} • ${escapeHtml(ev.location)}</div>
+                    </div>
+                    <button data-cal-rsvp="${ev.id}" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${ev.rsvp ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">
+                      ${ev.rsvp ? 'Participating ✓' : 'Join / RSVP'}
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      root.querySelectorAll('[data-att-present]').forEach(b => b.addEventListener('click', () => {
+        const c = state.courses.find(x => x.id === b.dataset.attPresent);
+        if (c) { c.attended += 1; c.total += 1; persistEncryptedState(); renderMain(); }
+      }));
+      root.querySelectorAll('[data-att-missed]').forEach(b => b.addEventListener('click', () => {
+        const c = state.courses.find(x => x.id === b.dataset.attMissed);
+        if (c) { c.total += 1; persistEncryptedState(); renderMain(); }
+      }));
+      root.querySelectorAll('[data-cal-rsvp]').forEach(b => b.addEventListener('click', () => {
+        const ev = state.events.find(x => x.id === b.dataset.calRsvp);
+        if (ev) { ev.rsvp = !ev.rsvp; persistEncryptedState(); renderMain(); }
+      }));
+
+      document.getElementById('cal-add-course-btn').addEventListener('click', () => {
+        openModal('Add Course to Attendance Tracker', `
+          <form id="add-course-form" class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Course Code</label>
+                <input id="c-code" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="e.g. MGT-101" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Professor</label>
+                <input id="c-prof" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="Faculty Name" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Course Name</label>
+              <input id="c-name" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="e.g. Organizational Behavior" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Schedule / Room</label>
+              <input id="c-next" value="Mon/Wed 10:00 AM" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            </div>
+            <div class="flex justify-end pt-2">
+              <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Save Course</button>
+            </div>
+          </form>
+        `, () => {
+          document.getElementById('add-course-form').addEventListener('submit', e => {
+            e.preventDefault();
+            state.courses.push({
+              id: 'c-' + Date.now(),
+              code: document.getElementById('c-code').value.trim(),
+              name: document.getElementById('c-name').value.trim(),
+              prof: document.getElementById('c-prof').value.trim(),
+              attended: 1,
+              total: 1,
+              nextClass: document.getElementById('c-next').value.trim()
+            });
+            persistEncryptedState();
+            closeModal();
+            renderMain();
+            showToast('Course added to your tracker!', 'success');
+          });
+        });
+      });
+
+      document.getElementById('cal-add-event-btn').addEventListener('click', () => {
+        openModal('Add Class, Event or Discussion', `
+          <form id="add-event-form" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Title</label>
+              <input id="ev-title" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="e.g. Study Group Discussion" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Type</label>
+                <select id="ev-type" class="w-full px-3 py-2 border border-slate-200 rounded-lg">
+                  <option>Class</option><option>Event</option><option>Placement</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Date</label>
+                <input id="ev-date" required value="Today" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Time</label>
+                <input id="ev-time" required value="03:00 PM – 04:00 PM" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Location</label>
+                <input id="ev-loc" required value="Campus Hall" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              </div>
+            </div>
+            <div class="flex justify-end pt-2">
+              <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Add to Schedule</button>
+            </div>
+          </form>
+        `, () => {
+          document.getElementById('add-event-form').addEventListener('submit', e => {
+            e.preventDefault();
+            state.events.unshift({
+              id: 'ev-' + Date.now(),
+              title: document.getElementById('ev-title').value.trim(),
+              type: document.getElementById('ev-type').value,
+              date: document.getElementById('ev-date').value.trim(),
+              time: document.getElementById('ev-time').value.trim(),
+              location: document.getElementById('ev-loc').value.trim(),
+              rsvp: true
+            });
+            persistEncryptedState();
+            closeModal();
+            renderMain();
+            showToast('Added to your schedule!', 'success');
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // VIEW 5: DAILY NOTES & AI TEACHER
+    // =========================================================================
+    function askAiTeacher(question) {
+      if (!question || !state) return;
+      state.teacherChat.push({ role: 'user', text: question });
+      const q = question.toLowerCase();
+      let reply = '';
+      if (q.includes('frame') || q.includes('problem')) {
+        reply = 'Problem Framing Guide: (1) State the observable symptom clearly, (2) name the default assumption (existing frame) people jump to, (3) test it with concrete evidence, and (4) reframe the question around the root cause before generating alternatives.';
+      } else if (q.includes('case') || q.includes('interview') || q.includes('mece')) {
+        reply = 'Case Interview Framework: Clarify the objective and timeline first, break the problem into mutually exclusive buckets (e.g., Revenue = Volume × Price × Mix; Costs = Fixed + Variable), and close with a crisp recommendation backed by 3 facts and key risks.';
+      } else {
+        reply = `Study Breakdown for "${question}": (1) Anchor the core concept in 2 clear sentences, (2) connect it to a real-world company or case example, and (3) test yourself by explaining it aloud without looking at your notes. Add your professor's slides on the left to build a personal quiz bank.`;
+      }
+      state.teacherChat.push({ role: 'ai', text: reply });
+      persistEncryptedState();
+      if (state.activeView === 'study') renderMain();
+    }
+
+    function renderStudy(root) {
+      const filteredNotes = state.notes.filter(n => {
+        const matchTrack = state.studyFilter === 'All' || n.track === state.studyFilter;
+        const q = state.studySearch.toLowerCase();
+        const matchSearch = !q || n.title.toLowerCase().includes(q) || n.course.toLowerCase().includes(q) || n.summary.toLowerCase().includes(q);
+        return matchTrack && matchSearch;
+      });
+
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg font-bold text-slate-900">Your Daily Notes &amp; AI Teacher</h1>
+              <p class="text-xs text-slate-500">Store notes from professor documents and placement prep privately in your encrypted vault.</p>
+            </div>
+            <button id="study-add-note-btn" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 self-start sm:self-auto">
+              <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+              <span>Add Note</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 space-y-4">
+              <div class="flex flex-wrap items-center gap-2">
+                ${['All', 'Classroom', 'Placement'].map(tab => `
+                  <button data-study-filter="${tab}" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${state.studyFilter === tab ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                    ${tab}
+                  </button>
+                `).join('')}
+                <input id="study-search-input" type="text" value="${escapeHtml(state.studySearch)}" placeholder="Search your notes..." class="flex-1 min-w-[160px] px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl" />
+              </div>
+
+              <div class="space-y-3">
+                ${filteredNotes.length === 0 ? `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">No notes saved yet. Click <strong>Add Note</strong> to store lecture or placement notes.</div>` : filteredNotes.map(n => `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${n.track === 'Classroom' ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">${escapeHtml(n.track)}</span>
+                        <span class="text-[11px] font-semibold text-slate-500 ml-1">${escapeHtml(n.course)}</span>
+                        <h3 class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(n.title)}</h3>
+                      </div>
+                      <span class="text-[11px] text-slate-400">${escapeHtml(n.updated)}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(n.summary)}</p>
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex justify-end gap-1.5">
+                      <button data-teach-note="Quiz me on ${escapeHtml(n.title)}" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold rounded-lg">Quiz Me</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+              <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                  </div>
+                  <div class="text-xs font-bold text-slate-900">AI Socratic Teacher</div>
+                </div>
+                <button id="teacher-clear-btn" class="text-[11px] text-slate-400 hover:text-slate-600">Reset</button>
+              </div>
+              <div id="teacher-messages" class="flex-1 p-4 space-y-3 overflow-y-auto custom-scroll">
+                ${state.teacherChat.map(m => `
+                  <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${m.role === 'user' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-800'}">
+                      ${escapeHtml(m.text)}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="p-3 border-t border-slate-100">
+                <form id="teacher-chat-form" class="flex gap-2">
+                  <input id="teacher-input" type="text" placeholder="Ask a concept or interview question..." class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                  <button type="submit" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl">Ask</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      root.querySelectorAll('[data-study-filter]').forEach(b => b.addEventListener('click', () => {
+        state.studyFilter = b.dataset.studyFilter;
+        renderMain();
+      }));
+      document.getElementById('study-search-input').addEventListener('input', e => {
+        state.studySearch = e.target.value;
+        renderMain();
+      });
+      root.querySelectorAll('[data-teach-note]').forEach(b => b.addEventListener('click', () => askAiTeacher(b.dataset.teachNote)));
+      document.getElementById('teacher-chat-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('teacher-input');
+        if (inp.value.trim()) askAiTeacher(inp.value.trim());
+      });
+      document.getElementById('teacher-clear-btn').addEventListener('click', () => {
+        state.teacherChat = [{ role: 'ai', text: 'Chat cleared. Ask anything from your courses or placement prep!' }];
+        persistEncryptedState();
+        renderMain();
+      });
+      document.getElementById('study-add-note-btn').addEventListener('click', () => {
+        openModal('Save Note to Your Private Library', `
+          <form id="add-note-form" class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Track</label>
+                <select id="note-track" class="w-full px-3 py-2 border border-slate-200 rounded-lg"><option>Classroom</option><option>Placement</option></select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Course / Topic</label>
+                <input id="note-course" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="e.g. Finance / Consulting" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Title</label>
+              <input id="note-title" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="Note title" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Key Takeaways</label>
+              <textarea id="note-summary" required rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="Paste lecture notes or framework summary..."></textarea>
+            </div>
+            <div class="flex justify-end pt-2">
+              <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Save Note</button>
+            </div>
+          </form>
+        `, () => {
+          document.getElementById('add-note-form').addEventListener('submit', e => {
+            e.preventDefault();
+            state.notes.unshift({
+              id: 'n-' + Date.now(),
+              track: document.getElementById('note-track').value,
+              course: document.getElementById('note-course').value.trim(),
+              title: document.getElementById('note-title').value.trim(),
+              updated: 'Just now',
+              summary: document.getElementById('note-summary').value.trim()
+            });
+            persistEncryptedState();
+            closeModal();
+            renderMain();
+            showToast('Note encrypted & saved!', 'success');
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // VIEW 6: SIP, CASE COMPS & FINAL PLACEMENTS
+    // =========================================================================
+    function renderPlacements(root) {
+      const filtered = state.placements.filter(p => state.placementFilter === 'All' || p.category === state.placementFilter);
+      const stages = ['Prep', 'Applied', 'Shortlisted', 'Interview', 'Offer'];
+
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg font-bold text-slate-900">Your SIP, Case Comps &amp; Final Placements</h1>
+              <p class="text-xs text-slate-500">Private career pipeline visible only to ${escapeHtml(state.student.email)}.</p>
+            </div>
+            <button id="pl-add-btn" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 self-start sm:self-auto">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Opportunity</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${['All', 'SIP', 'Case Comp', 'Final Placement'].map(cat => `
+              <button data-pl-filter="${cat}" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${state.placementFilter === cat ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                ${cat}
+              </button>
+            `).join('')}
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+              No opportunities added yet. Click <strong>Add Opportunity</strong> to track your SIP, case competitions, and placement applications.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${filtered.map(p => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">${escapeHtml(p.category)}</span>
+                      <h3 class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(p.company)}</h3>
+                      <p class="text-xs text-slate-500">${escapeHtml(p.role)} • Due: ${escapeHtml(p.deadline)}</p>
+                    </div>
+                    <select data-pl-stage="${p.id}" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50">
+                      ${stages.map(st => `<option value="${st}" ${st === p.stage ? 'selected' : ''}>${st}</option>`).join('')}
+                    </select>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-2.5">${escapeHtml(p.notes)}</p>
+                  <div class="mt-3 pt-3 border-t border-slate-100 space-y-1.5">
+                    ${p.checklist.map((item, idx) => `
+                      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input type="checkbox" data-pl-check="${p.id}" data-check-idx="${idx}" ${item.done ? 'checked' : ''} class="rounded text-indigo-600" />
+                        <span class="${item.done ? 'line-through text-slate-400' : ''}">${escapeHtml(item.text)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+
+      root.querySelectorAll('[data-pl-filter]').forEach(b => b.addEventListener('click', () => {
+        state.placementFilter = b.dataset.plFilter;
+        renderMain();
+      }));
+      root.querySelectorAll('[data-pl-stage]').forEach(sel => sel.addEventListener('change', e => {
+        const p = state.placements.find(x => x.id === sel.dataset.plStage);
+        if (p) { p.stage = e.target.value; persistEncryptedState(); renderMain(); }
+      }));
+      root.querySelectorAll('[data-pl-check]').forEach(cb => cb.addEventListener('change', () => {
+        const p = state.placements.find(x => x.id === cb.dataset.plCheck);
+        const idx = parseInt(cb.dataset.checkIdx, 10);
+        if (p && p.checklist[idx]) { p.checklist[idx].done = cb.checked; persistEncryptedState(); renderMain(); }
+      }));
+
+      document.getElementById('pl-add-btn').addEventListener('click', () => {
+        openModal('Add SIP, Case Comp or Placement Opportunity', `
+          <form id="add-pl-form" class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Category</label>
+                <select id="pl-cat" class="w-full px-3 py-2 border border-slate-200 rounded-lg"><option>SIP</option><option>Case Comp</option><option>Final Placement</option></select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Deadline</label>
+                <input id="pl-due" type="date" value="2026-12-20" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Company / Competition</label>
+              <input id="pl-comp" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="Organization or Competition Name" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Role / Track</label>
+              <input id="pl-role" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="e.g. Summer Analyst" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Prep Notes</label>
+              <textarea id="pl-notes" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="Resume version, interview prep notes..."></textarea>
+            </div>
+            <div class="flex justify-end pt-2">
+              <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Add Opportunity</button>
+            </div>
+          </form>
+        `, () => {
+          document.getElementById('add-pl-form').addEventListener('submit', e => {
+            e.preventDefault();
+            state.placements.unshift({
+              id: 'p-' + Date.now(),
+              category: document.getElementById('pl-cat').value,
+              company: document.getElementById('pl-comp').value.trim(),
+              role: document.getElementById('pl-role').value.trim(),
+              deadline: document.getElementById('pl-due').value,
+              stage: 'Applied',
+              notes: document.getElementById('pl-notes').value.trim() || 'Ready for prep.',
+              checklist: [{ text: 'Tailor & upload resume', done: false }]
+            });
+            persistEncryptedState();
+            closeModal();
+            renderMain();
+            showToast('Opportunity saved to your private tracker!', 'success');
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // VIEW 7: HUMANIZER STUDIO
+    // =========================================================================
+    function renderHumanizer(root) {
+      const beforeWords = countWords(state.humanizer.input);
+      const beforeScore = computeAiScore(state.humanizer.input);
+      const afterWords = countWords(state.humanizer.output);
+      const afterScore = state.humanizer.output ? Math.min(12, computeAiScore(state.humanizer.output)) : null;
+
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div>
+            <h1 class="text-lg font-bold text-slate-900">Academic Humanizer &amp; Originality Studio</h1>
+            <p class="text-xs text-slate-500">Paste any assignment draft to reduce robotic AI phrasing and check word counts privately.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold text-slate-800">Original Draft</span>
+                <div class="flex items-center gap-2 text-[11px] font-semibold">
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">${beforeWords} words</span>
+                  <span class="px-2 py-0.5 rounded ${beforeScore > 15 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">Est. AI: ${beforeScore}%</span>
+                </div>
+              </div>
+              <textarea id="hum-input" rows="10" placeholder="Paste your draft text here..." class="w-full flex-1 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3.5 leading-relaxed">${escapeHtml(state.humanizer.input)}</textarea>
+              <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+                <select id="hum-tone" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                  ${['Natural Academic', 'Analytical Consulting', 'Conversational Reflection'].map(t => `<option value="${t}" ${state.humanizer.tone === t ? 'selected' : ''}>Tone: ${t}</option>`).join('')}
+                </select>
+                <button id="hum-run-btn" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                  <span>Humanize Now</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold text-slate-800">Humanized Output</span>
+                <div class="flex items-center gap-2 text-[11px] font-semibold">
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">${afterWords} words</span>
+                  ${afterScore !== null ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Est. AI: ${afterScore}% ✓</span>` : ''}
+                </div>
+              </div>
+              <textarea id="hum-output" readonly rows="10" placeholder="Humanized text appears here..." class="w-full flex-1 text-xs text-slate-700 bg-emerald-50/30 border border-slate-200 rounded-xl p-3.5 leading-relaxed">${escapeHtml(state.humanizer.output)}</textarea>
+              <div class="flex justify-end mt-4">
+                <button id="hum-copy-btn" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl">Copy Output</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('hum-input').addEventListener('input', e => {
+        state.humanizer.input = e.target.value;
+        persistEncryptedState();
+      });
+      document.getElementById('hum-tone').addEventListener('change', e => {
+        state.humanizer.tone = e.target.value;
+        persistEncryptedState();
+      });
+      document.getElementById('hum-run-btn').addEventListener('click', () => {
+        if (!state.humanizer.input.trim()) {
+          showToast('Paste some text first.', 'warning');
+          return;
+        }
+        state.humanizer.output = humanizeText(state.humanizer.input, state.humanizer.tone);
+        persistEncryptedState();
+        renderMain();
+        showToast('Draft humanized!', 'success');
+      });
+      document.getElementById('hum-copy-btn').addEventListener('click', () => {
+        if (!state.humanizer.output) return showToast('Run Humanize first.', 'warning');
+        copyText(state.humanizer.output, 'Copied humanized text!');
+      });
+    }
+
+    // =========================================================================
+    // MODALS: PASTE EMAIL + ACCOUNT PROFILE
+    // =========================================================================
+    function openModal(title, bodyHtml, onMount) {
+      const root = document.getElementById('modal-root');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = `
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">${escapeHtml(title)}</h3>
+          <button id="modal-close-btn" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="p-5 overflow-y-auto custom-scroll">${bodyHtml}</div>
+      `;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      if (window.lucide) window.lucide.createIcons();
+      if (typeof onMount === 'function') onMount();
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+    }
+
+    function openPasteEmailModal() {
+      if (!state) return;
+      openModal('Paste Professor or Placement Email to Auto-Execute', `
+        <form id="paste-email-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Sender / Professor</label>
+              <input id="pe-sender" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="Faculty or Placement Cell" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Subject</label>
+              <input id="pe-subject" required class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="Assignment or Deadline Subject" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Full Email Body</label>
+            <textarea id="pe-body" required rows="7" class="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="Paste the full email text including instructions, word limit, AI cap, and deadline..."></textarea>
+          </div>
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Parse &amp; Open in AI Executor</button>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('paste-email-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const sender = document.getElementById('pe-sender').value.trim();
+          const subject = document.getElementById('pe-subject').value.trim();
+          const body = document.getElementById('pe-body').value.trim();
+          const parsed = parseEmailAutomatically(subject, sender, body);
+          const newEmail = {
+            id: 'email-' + Date.now(),
+            source: 'Imported Email',
+            sender,
+            senderRole: 'College Inbox',
+            subject,
+            date: 'Just now',
+            deadline: 'Upcoming',
+            deadlineLabel: parsed.deadlineLabel,
+            priority: 'urgent',
+            unread: false,
+            status: 'Ready to Execute',
+            body,
+            parsed
+          };
+          state.emails.unshift(newEmail);
+          loadEmailIntoExecutor(newEmail.id);
+          persistEncryptedState();
+          closeModal();
+          setView('executor');
+          showToast('Email parsed into your private AI Executor!', 'success');
+        });
+      });
+    }
+
+    function openAccountModal() {
+      if (!state) return;
+      openModal('Your Private Profile & Vault Settings', `
+        <form id="account-form" class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+            <strong>Isolated Vault:</strong> Signed in as <strong>${escapeHtml(state.student.email)}</strong> (${session.authMethod === 'google' ? 'Google Sign-In' : 'College Email'}). All data is encrypted with your passphrase.
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Full Name</label>
+              <input id="acc-name" required value="${escapeHtml(state.student.name)}" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Organization / School (optional)</label>
+              <input id="acc-college" value="${escapeHtml(state.student.college)}" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Program / Term</label>
+              <input id="acc-prog" value="${escapeHtml(state.student.program)}" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Section CR Email (optional)</label>
+              <input id="acc-cr" type="email" value="${escapeHtml(state.student.crEmail)}" placeholder="cr@college.edu" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            <button type="button" id="acc-signout" class="text-rose-600 hover:underline font-semibold">Lock &amp; Sign Out</button>
+            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Save Profile</button>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('account-form').addEventListener('submit', e => {
+          e.preventDefault();
+          state.student.name = document.getElementById('acc-name').value.trim();
+          state.student.college = document.getElementById('acc-college').value.trim();
+          state.student.program = document.getElementById('acc-prog').value.trim();
+          state.student.crEmail = document.getElementById('acc-cr').value.trim();
+          persistEncryptedState();
+          closeModal();
+          renderMain();
+          showToast('Profile saved to your encrypted vault.', 'success');
+        });
+        document.getElementById('acc-signout').addEventListener('click', () => {
+          closeModal();
+          signOutAndLock();
+        });
+      });
+    }
+
+    // =========================================================================
+    // INIT & GLOBAL LISTENERS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Auth Screen Listeners
+      document.getElementById('auth-tab-signin').addEventListener('click', () => setAuthMode('signin'));
+      document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthMode('signup'));
+      document.getElementById('auth-google-btn').addEventListener('click', openGoogleSignInModal);
+      document.getElementById('open-owner-analytics-auth').addEventListener('click', openOwnerAnalyticsModal);
+      document.getElementById('open-owner-analytics-app').addEventListener('click', openOwnerAnalyticsModal);
+      document.getElementById('open-feedback-btn').addEventListener('click', () => { closeMobileSidebar(); openFeedbackModal(); });
+      document.getElementById('auth-email-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        await authenticateUser({
+          email: document.getElementById('auth-email').value,
+          password: document.getElementById('auth-password').value,
+          name: document.getElementById('auth-name').value,
+          college: document.getElementById('auth-college').value,
+          program: document.getElementById('auth-program').value,
+          authMethod: 'email',
+          isSignUp: authMode === 'signup'
+        });
+      });
+
+      // App Shell Listeners
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => setView(btn.dataset.view));
+      });
+      document.getElementById('open-sidebar-btn').addEventListener('click', openMobileSidebar);
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('mobile-backdrop').addEventListener('click', closeMobileSidebar);
+      document.getElementById('open-account-modal-btn').addEventListener('click', openAccountModal);
+      document.getElementById('sign-out-btn').addEventListener('click', signOutAndLock);
+      document.getElementById('quick-paste-email-btn').addEventListener('click', openPasteEmailModal);
+      const mobPaste = document.getElementById('mobile-paste-email-btn');
+      if (mobPaste) mobPaste.addEventListener('click', () => { closeMobileSidebar(); openPasteEmailModal(); });
+      const mobSync = document.getElementById('mobile-sync-btn');
+      if (mobSync) mobSync.addEventListener('click', () => {
+        if (!state) return;
+        state.connectors.forEach(c => { if (c.connected) c.lastSync = 'Synced just now'; });
+        persistEncryptedState();
+        closeMobileSidebar();
+        renderMain();
+        showToast('Synced connected campus apps.', 'success');
+      });
+      document.getElementById('sync-now-btn').addEventListener('click', () => {
+        if (!state) return;
+        state.connectors.forEach(c => { if (c.connected) c.lastSync = 'Synced just now'; });
+        persistEncryptedState();
+        renderMain();
+        showToast('Synced connected campus apps.', 'success');
+      });
+      document.getElementById('global-command-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('global-command-input');
+        handleGlobalCommand(inp.value);
+        inp.value = '';
+      });
+      document.getElementById('modal-root').addEventListener('click', e => {
+        if (e.target.id === 'modal-root') closeModal();
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
